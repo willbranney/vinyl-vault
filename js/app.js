@@ -24,10 +24,21 @@ class VinylApp {
   }
 
   async init() {
+    this.populateSettingsInputs();
     this.bindEvents();
     await this.loadData();
     this.render();
     this.updateStats();
+  }
+
+  populateSettingsInputs() {
+    const creds = window.discogsService.getCredentials();
+    const tokenInput = document.getElementById('settings-token');
+    const userInput = document.getElementById('settings-username');
+    const openAiInput = document.getElementById('settings-openai-key');
+    if (tokenInput && creds.token) tokenInput.value = creds.token;
+    if (userInput && creds.username) userInput.value = creds.username;
+    if (openAiInput && window.collectionAIAnalyzer.openAiKey) openAiInput.value = window.collectionAIAnalyzer.openAiKey;
   }
 
   // Bind all UI event handlers
@@ -114,17 +125,22 @@ class VinylApp {
 
   // Load Collection & Wantlist
   async loadData() {
-    this.showLoading(true);
+    this.showLoading(true, 'Syncing Discogs Collection...');
     try {
-      const colData = await window.discogsService.getCollection(1, 100);
-      this.collection = colData?.releases || [];
+      this.collection = await window.discogsService.getAllCollection((page, totalPages, loaded, total) => {
+        this.showLoading(true, `Syncing Collection: Page ${page}/${totalPages} (${loaded}/${total} records)...`);
+      });
       
-      const wantData = await window.discogsService.getWantlist(1, 100);
-      this.wantlist = wantData?.wants || [];
+      this.showLoading(true, 'Syncing Wantlist...');
+      this.wantlist = await window.discogsService.getAllWantlist((page, totalPages, loaded, total) => {
+        this.showLoading(true, `Syncing Wantlist: Page ${page}/${totalPages} (${loaded}/${total} items)...`);
+      });
 
       this.folders = await window.discogsService.getFolders();
       this.populateFilterDropdowns();
       this.applyFilters();
+      this.updateStats();
+      this.showToast(`Imported ${this.collection.length} records & ${this.wantlist.length} wantlist items!`);
     } catch (err) {
       console.error('Failed to load data:', err);
       this.showToast(`Error: ${err.message}`, 'error');
@@ -250,6 +266,8 @@ class VinylApp {
       this.renderWantlist();
     } else if (tabName === 'stats') {
       this.renderStatsView();
+    } else if (tabName === 'settings') {
+      this.populateSettingsInputs();
     }
   }
 
@@ -1072,11 +1090,16 @@ class VinylApp {
     }, 3200);
   }
 
-  showLoading(isLoading) {
+  showLoading(isLoading, message = 'Syncing Discogs Data...') {
     const loader = document.getElementById('main-loading-spinner');
     if (loader) {
-      if (isLoading) loader.classList.remove('hidden');
-      else loader.classList.add('hidden');
+      if (isLoading) {
+        loader.classList.remove('hidden');
+        const textEl = loader.querySelector('span');
+        if (textEl && message) textEl.innerText = message;
+      } else {
+        loader.classList.add('hidden');
+      }
     }
   }
 

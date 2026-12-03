@@ -357,6 +357,13 @@ class DiscogsService {
         }
 
         if (!res.ok) {
+          if (res.status === 401) {
+            throw new Error(`Discogs Authentication Failed (401): Invalid or missing Personal Access Token.`);
+          } else if (res.status === 404) {
+            throw new Error(`Discogs User Not Found (404): Please check that your username "${this.username}" is correct.`);
+          } else if (res.status === 403) {
+            throw new Error(`Discogs Access Forbidden (403): Check your privacy settings at discogs.com/settings/privacy.`);
+          }
           throw new Error(`Discogs API Error: ${res.status} ${res.statusText}`);
         }
 
@@ -397,7 +404,7 @@ class DiscogsService {
     return data.folders || [];
   }
 
-  // Fetch Collection Releases
+  // Fetch Collection Releases (single page)
   async getCollection(page = 1, perPage = 100, sort = "added", sortOrder = "desc") {
     if (this.isDemoMode) {
       return {
@@ -409,7 +416,35 @@ class DiscogsService {
     return await this._fetch(endpoint);
   }
 
-  // Fetch Wantlist
+  // Fetch All Collection Releases across all paginated pages
+  async getAllCollection(onProgress = null, sort = "added", sortOrder = "desc") {
+    if (this.isDemoMode) {
+      return [...DEMO_COLLECTION];
+    }
+
+    const firstPage = await this.getCollection(1, 100, sort, sortOrder);
+    let allReleases = firstPage?.releases || [];
+    const totalPages = firstPage?.pagination?.pages || 1;
+    const totalItems = firstPage?.pagination?.items || allReleases.length;
+
+    if (onProgress) {
+      onProgress(1, totalPages, allReleases.length, totalItems);
+    }
+
+    for (let page = 2; page <= totalPages; page++) {
+      const pageData = await this.getCollection(page, 100, sort, sortOrder);
+      if (pageData?.releases) {
+        allReleases = allReleases.concat(pageData.releases);
+      }
+      if (onProgress) {
+        onProgress(page, totalPages, allReleases.length, totalItems);
+      }
+    }
+
+    return allReleases;
+  }
+
+  // Fetch Wantlist (single page)
   async getWantlist(page = 1, perPage = 100) {
     if (this.isDemoMode) {
       return {
@@ -419,6 +454,34 @@ class DiscogsService {
     }
     const endpoint = `/users/${this.username}/wants?page=${page}&per_page=${perPage}`;
     return await this._fetch(endpoint);
+  }
+
+  // Fetch All Wantlist Items across all paginated pages
+  async getAllWantlist(onProgress = null) {
+    if (this.isDemoMode) {
+      return [...DEMO_WANTLIST];
+    }
+
+    const firstPage = await this.getWantlist(1, 100);
+    let allWants = firstPage?.wants || [];
+    const totalPages = firstPage?.pagination?.pages || 1;
+    const totalItems = firstPage?.pagination?.items || allWants.length;
+
+    if (onProgress) {
+      onProgress(1, totalPages, allWants.length, totalItems);
+    }
+
+    for (let page = 2; page <= totalPages; page++) {
+      const pageData = await this.getWantlist(page, 100);
+      if (pageData?.wants) {
+        allWants = allWants.concat(pageData.wants);
+      }
+      if (onProgress) {
+        onProgress(page, totalPages, allWants.length, totalItems);
+      }
+    }
+
+    return allWants;
   }
 
   // Search Discogs (by barcode, query, artist, title)

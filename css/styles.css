@@ -1,0 +1,180 @@
+/* VinylVault Styling */
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
+
+:root {
+  --bg-main: #09090b;
+  --bg-card: #141417;
+  --bg-card-hover: #1c1c22;
+  --border: #27272a;
+  --text-main: #f4f4f5;
+  --text-muted: #a1a1aa;
+  --accent-gold: #f59e0b;
+  --accent-ruby: #e11d48;
+  --accent-emerald: #10b981;
+  --safe-bottom: env(safe-area-inset-bottom, 16px);
+}
+
+* {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  box-sizing: border-box;
+}
+
+code, .mono {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+body {
+  background-color: var(--bg-main);
+  color: var(--text-main);
+  overflow-x: hidden;
+  padding-bottom: calc(var(--safe-bottom) + 64px);
+}
+
+@media (min-width: 768px) {
+  body {
+    padding-bottom: 24px;
+  }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #0e0e11;
+}
+::-webkit-scrollbar-thumb {
+  background: #27272a;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3f3f46;
+}
+
+/* Vinyl Grooves & Record Spin Animation */
+.vinyl-record {
+  background: radial-gradient(circle, #2a2a2e 0%, #111113 40%, #08080a 70%, #000000 100%);
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.8), inset 0 0 15px rgba(255, 255, 255, 0.05);
+}
+
+.vinyl-grooves {
+  background: repeating-radial-gradient(
+    circle at center,
+    transparent 0,
+    transparent 2px,
+    rgba(255, 255, 255, 0.03) 3px,
+    transparent 4px
+  );
+}
+
+@keyframes spin-record {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.animate-spin-slow {
+  animation: spin-record 12s linear infinite;
+}
+
+.animate-spin-fast {
+  animation: spin-record 2.5s linear infinite;
+}
+
+/* Vinyl Sleeve Cover Effect */
+.vinyl-sleeve {
+  position: relative;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  perspective: 1000px;
+}
+
+.vinyl-sleeve:hover {
+  transform: translateY(-4px);
+}
+
+.vinyl-disc-peep {
+  position: absolute;
+  top: 4px;
+  right: -14px;
+  width: 90%;
+  height: 90%;
+  border-radius: 50%;
+  z-index: 0;
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.vinyl-sleeve:hover .vinyl-disc-peep {
+  transform: translateX(28px) rotate(45deg);
+}
+
+/* Glassmorphism elements */
+.glass-panel {
+  background: rgba(20, 20, 23, 0.75);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.glass-dropdown {
+  background: rgba(24, 24, 28, 0.95);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+/* Badge glow effects */
+.glow-gold {
+  box-shadow: 0 0 15px rgba(245, 158, 11, 0.25);
+}
+.glow-ruby {
+  box-shadow: 0 0 15px rgba(225, 29, 72, 0.25);
+}
+.glow-emerald {
+  box-shadow: 0 0 15px rgba(16, 185, 129, 0.25);
+}
+
+/* iOS Bottom Nav */
+.mobile-nav-bar {
+  padding-bottom: var(--safe-bottom);
+}
+
+/* Barcode Scanner view */
+#scanner-container video {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  border-radius: 12px;
+}
+
+.scanner-laser {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: #e11d48;
+  box-shadow: 0 0 12px #e11d48, 0 0 24px #e11d48;
+  animation: scan-move 2.2s ease-in-out infinite alternate;
+}
+
+@keyframes scan-move {
+  0% { top: 15%; opacity: 0.9; }
+  50% { opacity: 1; }
+  100% { top: 85%; opacity: 0.9; }
+}
+
+/* Tab active state indicators */
+.tab-btn.active {
+  color: #ffffff;
+  border-color: var(--accent-gold);
+}
+.tab-btn.active span.indicator {
+  opacity: 1;
+}
+
+/* Modal styles */
+.modal-backdrop {
+  background: rgba(0, 0, 0, 0.85);
+  backdrop-filter: blur(8px);
+}

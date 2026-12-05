@@ -82,6 +82,15 @@
       </div>
     </div>
 
+    <div class="flex items-center justify-end gap-2 mb-4">
+      <label for="format-choice" class="text-xs text-zinc-400">Format</label>
+      <select id="format-choice" class="bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-200">
+        <option value="vinyl">Vinyl</option>
+        <option value="cd">CD</option>
+        <option value="both">Both</option>
+      </select>
+    </div>
+
     <!-- TAB 1: COLLECTION (CRATE) -->
     <section id="tab-collection" class="tab-content">
       <!-- Search & Filter Bar -->
@@ -91,7 +100,8 @@
           <!-- Live Search Input -->
           <div class="relative flex-1">
             <svg class="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
-            <input type="text" id="collection-search" placeholder="Search artist, album, catalog #, or barcode..." class="w-full pl-10 pr-4 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-xs sm:text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-amber-500 transition-colors" />
+            <input type="text" id="collection-search" placeholder="Search artist, album, catalog #, or barcode..." class="w-full pl-10 pr-11 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-xs sm:text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-amber-500 transition-colors" />
+            <button type="button" id="clear-collection-search" aria-label="Clear search" hidden class="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-300 px-2 py-1">×</button>
           </div>
 
           <!-- Filters -->
@@ -211,6 +221,12 @@
 
     <!-- TAB 6: SETTINGS -->
     <section id="tab-settings" class="tab-content hidden">
+      <div class="p-4 mb-4 rounded-xl bg-zinc-900 border border-zinc-800">
+        <h2 class="text-base font-bold">Personal library sync</h2>
+        <p id="personal-sync-status" role="status" class="text-sm text-zinc-400 my-2"></p>
+        <div id="personal-signin"></div>
+        <button id="personal-refresh" hidden type="button" class="text-sm text-amber-400 mt-2">Refresh personal data</button>
+      </div>
       <div class="max-w-2xl mx-auto space-y-6">
         <div>
           <h2 class="text-2xl font-extrabold text-zinc-100">Settings & Discogs Connection</h2>
@@ -333,6 +349,8 @@
   <script src="js/discogs.js"></script>
   <script src="js/ai-analyzer.js"></script>
   <script src="js/market-scanner.js"></script>
-  <script src="js/app.js"></script>
+  <script src="cloud-config.js"></script>
+  <script src="personal.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>

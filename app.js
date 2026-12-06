@@ -20,6 +20,10 @@ class VinylApp {
       sort: 'artist_asc'
     };
 
+    this.releaseDetails = new Map();
+    document.addEventListener('toggle', event => {
+      if (event.target.matches?.('[data-release-details]')) this.loadReleasePanel(event.target);
+    }, true);
     this.personal = new VinylPersonal(this);
     this.init();
   }
@@ -170,10 +174,17 @@ class VinylApp {
 
   recordsForFormat(records) {
     const format = this.activeFilter.format;
-    const allowed = format === 'both' ? ['vinyl', 'cd'] : [format];
     return records.filter(item => {
       const info = item.basic_information || item;
-      return (info.formats || []).some(entry => allowed.includes(entry.name?.toLowerCase()));
+      return (info.formats || []).some(entry => {
+        const name = entry.name?.toLowerCase();
+        if (format === 'both') return name === 'vinyl' || name === 'cd';
+        if (format === 'cd') return name === 'cd';
+        const descriptions = entry.descriptions || [];
+        const lp = descriptions.some(value => /^(?:\d+x)?LP$/i.test(value));
+        const twelve = descriptions.some(value => /^(?:\d+x)?12\s*["″]$|^12 inch$/i.test(value));
+        return name === 'vinyl' && (format === 'vinyl' ? lp : twelve && !lp);
+      });
     });
   }
 
@@ -350,11 +361,63 @@ class VinylApp {
     container.querySelectorAll('[data-release-id]').forEach(el => {
       el.addEventListener('click', (e) => {
         // Prevent opening modal if clicking specific action button
-        if (e.target.closest('button, select, [data-personal-controls]')) return;
+        if (e.target.closest('button, select, details, [data-personal-controls]')) return;
         const id = el.getAttribute('data-release-id');
         this.openReleaseModal(id, el.dataset.personalCopy);
       });
     });
+  }
+
+  releasePanel(info) {
+    const id = Number(info.id);
+    if (!Number.isSafeInteger(id) || id < 1) return '';
+    return `<details data-release-details="${id}" class="mt-2 text-xs text-zinc-300">
+      <summary class="cursor-pointer">Sleeve notes &amp; track listing</summary>
+      <div class="pt-2 whitespace-pre-wrap break-words"></div>
+    </details>`;
+  }
+
+  async loadReleasePanel(panel) {
+    if (!panel.open || panel.dataset.loaded) return;
+    const body = panel.querySelector('div');
+    if (window.discogsService.isDemoMode) {
+      body.textContent = 'Connect Discogs to see release details.';
+      return;
+    }
+    panel.dataset.loaded = 'true';
+    body.textContent = 'Loading release details…';
+    const id = Number(panel.dataset.releaseDetails);
+    try {
+      if (!this.releaseDetails.has(id)) {
+        this.releaseDetails.set(id, window.discogsService.getReleaseDetails(id));
+      }
+      const release = await this.releaseDetails.get(id);
+      body.replaceChildren();
+      const notes = document.createElement('p');
+      notes.textContent = release.notes || 'Discogs has no release notes for this pressing.';
+      const tracks = document.createElement('ol');
+      tracks.className = 'mt-2 space-y-1';
+      const addTracks = (entries, parent) => {
+        for (const entry of entries || []) {
+          const item = document.createElement('li');
+          item.textContent = [entry.position, entry.title, entry.duration].filter(Boolean).join(' · ');
+          if (entry.sub_tracks?.length) {
+            const nested = document.createElement('ol');
+            nested.className = 'pl-3';
+            addTracks(entry.sub_tracks, nested);
+            item.append(nested);
+          }
+          parent.append(item);
+        }
+      };
+      addTracks(release.tracklist, tracks);
+      if (!tracks.children.length) tracks.textContent = 'Discogs has no track listing for this pressing.';
+      body.append(notes, tracks);
+    } catch {
+      delete panel.dataset.loaded;
+      this.releaseDetails.delete(id);
+      body.textContent = 'Could not load release details. Close and reopen to retry.';
+    }
   }
 
   _renderGridCard(item) {
@@ -385,6 +448,7 @@ class VinylApp {
           </div>
           
           ${this.personal.controls(item)}
+          ${this.releasePanel(info)}
           <div class="mt-2.5 pt-2 border-t border-zinc-800/60 flex items-center justify-between text-[11px] text-zinc-500">
             <span class="truncate max-w-[110px]" title="${formatDesc}">${formatDesc}</span>
             <span class="text-amber-400/90 font-mono font-semibold">${item.estimated_value?.median ? `$${item.estimated_value.median}` : ''}</span>
@@ -408,6 +472,7 @@ class VinylApp {
             <h4 class="font-bold text-sm text-zinc-100 truncate group-hover:text-amber-400">${info.title}</h4>
             <p class="text-xs text-zinc-400 truncate">${artist} • <span class="text-zinc-500">${info.year || 'N/A'}</span></p>
             ${this.personal.controls(item)}
+          ${this.releasePanel(info)}
           </div>
         </div>
 
@@ -873,6 +938,7 @@ class VinylApp {
 
         <div class="flex-1 flex flex-col justify-between">
           ${this.personal.controls(item)}
+          ${this.releasePanel(info)}
           <div>
             <div class="flex items-center gap-2 mb-1">
               <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-zinc-800 text-amber-400 font-mono">${formats}</span>
@@ -980,6 +1046,15 @@ class VinylApp {
     const collection = this.recordsForFormat(this.collection);
     const wantlist = this.recordsForFormat(this.wantlist);
     const analysis = window.collectionAIAnalyzer.analyzeCollection(collection, wantlist);
+    const artists = new Map();
+    const genres = new Map();
+    for (const item of collection) {
+      const names = new Set(((item.basic_information || item).artists || []).map(artist => artist.name.replace(/ \(\d+\)$/, '')));
+      for (const name of names) artists.set(name, (artists.get(name) || 0) + 1);
+      const genre = this.personal.record(item).genre || 'Unassigned';
+      genres.set(genre, (genres.get(genre) || 0) + 1);
+    }
+    const biggest = [...artists].sort(([a, countA], [b, countB]) => countB - countA || a.localeCompare(b)).slice(0, 20);
     const totalEstValue = collection.reduce((sum, item) => sum + (item.estimated_value?.median || 40), 0);
 
     statsContainer.innerHTML = `
@@ -996,7 +1071,7 @@ class VinylApp {
         </div>
         <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
           <span class="text-xs text-zinc-400 font-medium">Unique Artists</span>
-          <h3 class="text-2xl font-extrabold text-zinc-100 mt-1">${analysis.stats.uniqueArtists}</h3>
+          <h3 class="text-2xl font-extrabold text-zinc-100 mt-1">${artists.size}</h3>
           <span class="text-[11px] text-zinc-500 font-mono mt-1 block">Across Genres</span>
         </div>
         <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
@@ -1006,12 +1081,16 @@ class VinylApp {
         </div>
       </div>
 
+      <section class="bg-zinc-900 border border-zinc-800 rounded-xl p-5 mb-6">
+        <h4 class="font-bold mb-3">Biggest artists in my collection</h4>
+        <ol id="biggest-artists" class="space-y-2"></ol>
+      </section>
       <!-- Genres & Decades Breakdown -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
           <h4 class="text-sm font-bold text-zinc-200 mb-4">Genre Distribution</h4>
           <div class="space-y-3">
-            ${Object.entries(analysis.stats.genreDistribution).map(([genre, count]) => {
+            ${[...genres].sort((a, b) => b[1] - a[1]).map(([genre, count]) => {
               const pct = Math.round((count / collection.length) * 100);
               return `
                 <div>
@@ -1049,6 +1128,18 @@ class VinylApp {
         </div>
       </div>
     `;
+    const list = statsContainer.querySelector('#biggest-artists');
+    for (const [name, count] of biggest) {
+      const row = document.createElement('li');
+      row.className = 'flex justify-between gap-4 border-b border-zinc-800 py-1';
+      const artist = document.createElement('span');
+      artist.textContent = name;
+      const total = document.createElement('span');
+      total.textContent = String(count);
+      row.append(artist, total);
+      list.append(row);
+    }
+
   }
 
   // Custom AI Query
@@ -1080,7 +1171,7 @@ class VinylApp {
         `"${(info.title || '').replace(/"/g, '""')}"`,
         info.year || '',
         `"${this.personal.record(item).genre || ''}"`,
-        this.personal.record(item).rating || '',
+        (this.personal.record(item).rating10 ?? (this.personal.record(item).rating || 0) * 2) || '',
         `"${info.labels?.[0]?.catno || ''}"`,
         `"${info.formats?.[0]?.descriptions?.join(', ') || 'Vinyl'}"`,
         item.estimated_value?.median || 40
@@ -1116,7 +1207,7 @@ class VinylApp {
 
   updateResultCount() {
     const el = document.getElementById('result-count-label');
-    const labels = { vinyl: 'vinyl records', cd: 'CDs', both: 'vinyl records and CDs' };
+    const labels = { vinyl: 'vinyl LPs', '12-inch': '12-inch vinyl records', cd: 'CDs', both: 'vinyl records and CDs' };
     const total = this.recordsForFormat(this.collection).length;
     if (el) el.innerText = `Showing ${this.filteredCollection.length} of ${total} ${labels[this.activeFilter.format]}`;
   }

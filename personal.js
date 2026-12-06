@@ -11,14 +11,15 @@ class VinylPersonal {
     this.status = document.getElementById('personal-sync-status');
     document.addEventListener('change', event => {
       const control = event.target.closest('[data-personal-field]');
-      if (control) this.save(control, control.value);
+      if (control) this.save(control, control.dataset.personalField === 'rating10' ? Number(control.value) : control.value);
     });
     document.addEventListener('click', event => {
-      const star = event.target.closest('button[data-rating]');
-      if (star) this.save(star, Number(star.dataset.rating));
+      const play = event.target.closest('[data-play-copy]');
+      if (play) this.logPlay(play);
     });
     document.getElementById('personal-refresh').addEventListener('click', () => this.refresh());
     this.status.textContent = this.ready ? 'Sign in to sync ratings and genres.' : 'Ratings and genres are saved on this device in this preview.';
+    this.renderHistory();
     if (this.ready) {
       const script = document.createElement('script');
       script.src = 'https://accounts.google.com/gsi/client';
@@ -50,17 +51,55 @@ class VinylPersonal {
   controls(item) {
     const key = this.key(item);
     if (!key) return '';
-    const { rating = 0, genre = '' } = this.record(item);
-    const stars = Array.from({ length: 5 }, (_, index) => {
-      const value = index + 1;
-      return `<button type="button" data-personal-key="${key}" data-rating="${value}" aria-label="Rate ${value} out of 5" aria-pressed="${rating === value}" class="px-1 text-base ${rating >= value ? 'text-amber-400' : 'text-zinc-500'}">★</button>`;
-    }).join('');
+    const record = this.record(item);
+    const rating = record.rating10 ?? (record.rating || 0) * 2;
+    const genre = record.genre || '';
     return `<div class="flex flex-wrap items-center gap-1 mt-2" data-personal-controls="${key}">
-      <div role="group" aria-label="My rating">${stars}</div>
+      <select aria-label="My rating out of 10" data-personal-key="${key}" data-personal-field="rating10" class="bg-zinc-950 border border-zinc-700 rounded px-1 py-1 text-xs">
+        ${Array.from({ length: 11 }, (_, value) => `<option value="${value}" ${rating === value ? 'selected' : ''}>${value ? value + '/10' : 'Unrated'}</option>`).join('')}
+      </select>
+      <button type="button" data-play-copy="${key}" class="text-xs text-amber-400 px-2 py-1">Playing now</button>
       <select aria-label="My genre" data-personal-key="${key}" data-personal-field="genre" class="bg-zinc-950 border border-zinc-700 rounded px-1 py-1 text-xs max-w-full">
         ${['', ...this.genres].map(option => `<option value="${option}" ${genre === option ? 'selected' : ''}>${option || 'Unassigned'}</option>`).join('')}
       </select>
     </div>`;
+  }
+
+  async logPlay(button) {
+    if (this.pending) return;
+    const item = this.app.collection.find(record => this.key(record) === button.dataset.playCopy);
+    if (!item) return;
+    const info = item.basic_information || item;
+    const key = 'play:' + crypto.randomUUID();
+    const value = { title: info.title.slice(0, 300), artist: (info.artists?.[0]?.name || 'Unknown artist').slice(0, 300), at: new Date().toISOString() };
+    try {
+      this.pending = true;
+      if (this.ready) {
+        if (!this.records) throw new Error('Sign in from Settings to save play history');
+        await this.request({ key, field: 'play', value });
+      }
+      (this.records || this.local)[key] = { play: value };
+      if (!this.ready) localStorage.setItem('vinyl_personal_preview', JSON.stringify(this.local));
+      this.renderHistory();
+      this.app.showToast('Playing ' + value.title);
+    } catch (error) {
+      this.app.showToast(error.message, 'error');
+    } finally {
+      this.pending = false;
+    }
+  }
+
+  renderHistory() {
+    const history = Object.values(this.records || this.local).flatMap(record => record.play ? [record.play] : [])
+      .sort((a, b) => b.at.localeCompare(a.at));
+    const latest = history[0];
+    document.getElementById('currently-playing').textContent = latest ? 'Last played · ' + latest.artist + ' — ' + latest.title : 'Nothing played yet';
+    const list = document.getElementById('play-history');
+    list.replaceChildren(...history.map(play => {
+      const item = document.createElement('li');
+      item.textContent = new Date(play.at).toLocaleString() + ' · ' + play.artist + ' — ' + play.title;
+      return item;
+    }));
   }
 
   async request(edit) {
@@ -79,6 +118,7 @@ class VinylPersonal {
     try {
       this.pending = true;
       this.records = (await this.request()).records;
+      this.renderHistory();
       this.status.textContent = 'Signed in. Ratings and genres are synced.';
       document.getElementById('personal-refresh').hidden = false;
       this.app.populateFilterDropdowns();
@@ -99,7 +139,7 @@ class VinylPersonal {
     }
     const wrapper = control.closest('[data-personal-controls]');
     const store = this.records || this.local;
-    if (field === 'rating' && store[key]?.rating === value) value = 0;
+
     try {
       this.pending = true;
       if (this.ready) {
@@ -115,7 +155,7 @@ class VinylPersonal {
       this.app.populateFilterDropdowns();
       this.app.applyFilters();
     } catch (error) {
-      if (field === 'genre') control.value = store[key]?.genre || '';
+      control.value = field === 'genre' ? store[key]?.genre || '' : store[key]?.rating10 ?? (store[key]?.rating || 0) * 2;
       this.app.showToast(error.message, 'error');
     } finally {
       this.pending = false;

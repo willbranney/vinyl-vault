@@ -198,7 +198,7 @@ class VinylApp {
         const lp = descriptions.some(value => /^(?:\d+x)?LP$/i.test(value));
         const twelve = descriptions.some(value => /^(?:\d+x)?12\s*["″]$|^12 inch$/i.test(value));
         // These Discogs pressings use the 12-inch size without the LP tag.
-        const albumPressing = [15903, 11722802, 31768].includes(Number(info.id));
+        const albumPressing = [15903, 11722802, 31768, 9936773].includes(Number(info.id));
         const isLp = lp || albumPressing;
         return name === 'vinyl' && (format === 'vinyl' ? isLp : twelve && !isLp);
       });

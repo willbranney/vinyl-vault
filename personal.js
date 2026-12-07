@@ -92,7 +92,7 @@ class VinylPersonal {
       if (!this.ready) localStorage.setItem('vinyl_personal_preview', JSON.stringify(this.local));
       this.renderHistory();
       this.app.showToast('Playing ' + value.title);
-      if (button.closest('#roulette-modal')) document.getElementById('roulette-modal').classList.add('hidden');
+      if (button.closest('#roulette-modal')) document.getElementById('roulette-modal').open = false;
     } catch (error) {
       this.app.showToast(error.message, 'error');
     } finally {

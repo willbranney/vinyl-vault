@@ -102,11 +102,7 @@ class VinylApp {
       this.applyFilters();
     });
 
-    // Spin Roulette Button
-    document.getElementById('spin-roulette-btn')?.addEventListener('click', () => {
-      this.openRoulette();
-    });
-
+    this.setupSpinTiles();
     document.getElementById('roulette-pick').addEventListener('click', () => this.spinRoulette());
 
     document.getElementById('wantlist-container').addEventListener('click', event => {
@@ -903,55 +899,61 @@ class VinylApp {
     }
   }
 
-  openRoulette() {
-    const genre = document.getElementById('roulette-genre');
-    if (genre.options.length === 1) {
-      for (const label of this.personal.genres) genre.add(new Option(this.personal.genreLabel(label), label));
-      genre.add(new Option('Unassigned', 'Unassigned'));
+  setupSpinTiles() {
+    const groups = [
+      ['genre', [['', 'Any genre'], ...this.personal.genres.map(genre => [genre, this.personal.genreLabel(genre)]), ['Unassigned', 'Unassigned']]],
+      ['format', [['vinyl', 'LP'], ['cd', 'CD']]]
+    ];
+    for (const [group, options] of groups) {
+      const container = document.getElementById(group === 'genre' ? 'roulette-genres' : 'roulette-formats');
+      for (const [index, [value, label]] of options.entries()) {
+        const tile = document.createElement('label');
+        const radio = document.createElement('input');
+        radio.type = 'radio';
+        radio.name = 'roulette-' + group;
+        radio.value = value;
+        radio.checked = index === 0;
+        radio.className = 'peer sr-only';
+        const text = document.createElement('span');
+        text.className = 'block cursor-pointer rounded-lg border border-zinc-700 px-3 py-2 text-xs peer-checked:border-amber-400 peer-checked:bg-amber-500/20 peer-focus-visible:ring-2 peer-focus-visible:ring-amber-400';
+        text.textContent = label;
+        tile.append(radio, text);
+        container.append(tile);
+      }
+      container.addEventListener('change', () => {
+        document.getElementById('roulette-result-box').classList.add('hidden');
+        document.getElementById('roulette-status').textContent = '';
+      });
     }
-    document.getElementById('roulette-result-box').classList.add('hidden');
-    document.getElementById('roulette-status').textContent = '';
-    document.getElementById('roulette-modal').classList.remove('hidden');
   }
 
   spinRoulette() {
-    const format = document.getElementById('roulette-format').value;
-    const genre = document.getElementById('roulette-genre').value;
-    const pool = format === 'all' ? this.collection : this.recordsForFormat(this.collection, format);
-    const candidates = pool.filter(item => !genre || (this.personal.record(item).genre || 'Unassigned') === genre);
+    const format = document.querySelector('input[name="roulette-format"]:checked').value;
+    const genre = document.querySelector('input[name="roulette-genre"]:checked').value;
+    const candidates = this.recordsForFormat(this.collection, format).flatMap(item => {
+      const record = this.personal.record(item);
+      const score = record.rating10 ?? (record.rating || 0) * 2;
+      return score >= 7 && (!genre || (record.genre || 'Unassigned') === genre)
+        ? [{ item, score, weight: score - 6 }] : [];
+    });
     const status = document.getElementById('roulette-status');
-    const spin = document.getElementById('roulette-pick');
-    if (spin.disabled) return;
+    const resultBox = document.getElementById('roulette-result-box');
+    resultBox.classList.add('hidden');
     if (!candidates.length) {
-      document.getElementById('roulette-result-box').classList.add('hidden');
-      status.textContent = 'No records match this genre and format.';
+      status.textContent = 'No matching records rated 7/10 or higher.';
       return;
     }
     status.textContent = '';
-    spin.disabled = true;
-    const disc = document.getElementById('roulette-vinyl-disc');
-    const resultBox = document.getElementById('roulette-result-box');
-    resultBox?.classList.add('hidden');
-    disc?.classList.remove('animate-spin-slow');
-    disc?.classList.add('animate-spin-fast');
-
-    setTimeout(() => {
-      spin.disabled = false;
-      // Pick random record
-      const randomIdx = Math.floor(Math.random() * candidates.length);
-      const chosen = candidates[randomIdx];
-      const info = chosen.basic_information || chosen;
-
-      disc?.classList.remove('animate-spin-fast');
-      disc?.classList.add('animate-spin-slow');
-
-      if (resultBox) {
-        resultBox.classList.remove('hidden');
+    let draw = Math.random() * candidates.reduce((total, entry) => total + entry.weight, 0);
+    const pick = candidates.find(entry => (draw -= entry.weight) < 0) || candidates.at(-1);
+    const chosen = pick.item;
+    const info = chosen.basic_information || chosen;
+    resultBox.classList.remove('hidden');
         resultBox.innerHTML = `
           <div class="flex items-center gap-4 bg-zinc-900 border border-amber-500/40 rounded-xl p-4 text-left">
             <img src="${info.cover_image || info.thumb}" class="w-16 h-16 rounded-lg object-cover border border-zinc-800" />
             <div>
-              <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Tonight's Selection</span>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Tonight's Selection · ${pick.score}/10</span>
               <h4 class="font-bold text-lg text-zinc-100">${info.title}</h4>
               <p class="text-xs text-zinc-300 font-semibold">${info.artists?.[0]?.name} (${info.year || 'Vinyl'})</p>
             </div>
@@ -965,8 +967,6 @@ class VinylApp {
             </button>
           </div>
         `;
-      }
-    }, 2000);
   }
 
   // Open Detailed Release Modal

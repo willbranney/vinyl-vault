@@ -16,7 +16,7 @@ class VinylApp {
       search: '',
       genre: 'all',
       decade: 'all',
-      format: localStorage.getItem('vinyl_vault_format') || 'both',
+      format: 'vinyl',
       sort: 'artist_asc'
     };
 
@@ -79,7 +79,6 @@ class VinylApp {
     formatChoice.value = this.activeFilter.format;
     formatChoice.addEventListener('change', () => {
       this.activeFilter.format = formatChoice.value;
-      localStorage.setItem('vinyl_vault_format', formatChoice.value);
       this.populateFilterDropdowns();
       this.applyFilters();
       this.switchTab(this.currentTab);

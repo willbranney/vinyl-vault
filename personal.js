@@ -14,6 +14,8 @@ class VinylPersonal {
       if (control) this.save(control, control.dataset.personalField === 'rating10' ? Number(control.value) : control.value);
     });
     document.addEventListener('click', event => {
+      const star = event.target.closest('[data-rating-value]');
+      if (star) this.save(star, Number(star.dataset.ratingValue));
       const play = event.target.closest('[data-play-copy]');
       if (play) this.logPlay(play);
     });
@@ -24,11 +26,12 @@ class VinylPersonal {
       const script = document.createElement('script');
       script.src = 'https://accounts.google.com/gsi/client';
       script.onload = () => {
-        google.accounts.id.initialize({ client_id: this.config.clientId, callback: response => {
+        google.accounts.id.initialize({ client_id: this.config.clientId, auto_select: true, use_fedcm_for_prompt: true, callback: response => {
           this.token = response.credential;
           this.refresh();
         } });
         google.accounts.id.renderButton(document.getElementById('personal-signin'), { theme: 'outline', size: 'medium' });
+        google.accounts.id.prompt();
       };
       script.onerror = () => { this.status.textContent = 'Google sign-in could not load.'; };
       document.head.append(script);
@@ -55,9 +58,12 @@ class VinylPersonal {
     const rating = record.rating10 ?? (record.rating || 0) * 2;
     const genre = record.genre || '';
     return `<div class="flex flex-wrap items-center gap-1 mt-2" data-personal-controls="${key}">
-      <select aria-label="My rating out of 10" data-personal-key="${key}" data-personal-field="rating10" class="bg-zinc-950 border border-zinc-700 rounded px-1 py-1 text-xs">
-        ${Array.from({ length: 11 }, (_, value) => `<option value="${value}" ${rating === value ? 'selected' : ''}>${value ? value + '/10' : 'Unrated'}</option>`).join('')}
-      </select>
+      <div role="group" aria-label="My rating out of 10" class="flex flex-wrap">
+        ${Array.from({ length: 10 }, (_, index) => {
+          const value = index + 1;
+          return `<button type="button" data-personal-key="${key}" data-personal-field="rating10" data-rating-value="${rating === value ? 0 : value}" aria-label="${rating === value ? 'Clear rating of ' + value + ' out of 10' : 'Rate ' + value + ' out of 10'}" aria-pressed="${rating === value}" class="px-1 py-1 text-base ${rating >= value ? 'text-amber-400' : 'text-zinc-500'}">${rating >= value ? '★' : '☆'}</button>`;
+        }).join('')}
+      </div>
       <button type="button" data-play-copy="${key}" class="text-xs text-amber-400 px-2 py-1">Playing now</button>
       <select aria-label="My genre" data-personal-key="${key}" data-personal-field="genre" class="bg-zinc-950 border border-zinc-700 rounded px-1 py-1 text-xs max-w-full">
         ${['', ...this.genres].map(option => `<option value="${option}" ${genre === option ? 'selected' : ''}>${option || 'Unassigned'}</option>`).join('')}

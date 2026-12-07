@@ -51,6 +51,10 @@ class VinylPersonal {
     return (this.records || this.local)[this.key(item)] || {};
   }
 
+  genreLabel(value) {
+    return value === 'Indie Rock' ? 'Indie' : value;
+  }
+
   controls(item) {
     const key = this.key(item);
     if (!key) return '';
@@ -66,7 +70,7 @@ class VinylPersonal {
       </div>
       <button type="button" data-play-copy="${key}" class="text-xs text-amber-400 px-2 py-1">Playing now</button>
       <select aria-label="My genre" data-personal-key="${key}" data-personal-field="genre" class="bg-zinc-950 border border-zinc-700 rounded px-1 py-1 text-xs max-w-full">
-        ${['', ...this.genres].map(option => `<option value="${option}" ${genre === option ? 'selected' : ''}>${option || 'Unassigned'}</option>`).join('')}
+        ${['', ...this.genres].map(option => `<option value="${option}" ${genre === option ? 'selected' : ''}>${this.genreLabel(option) || 'Unassigned'}</option>`).join('')}
       </select>
     </div>`;
   }

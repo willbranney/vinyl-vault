@@ -228,7 +228,7 @@ class VinylApp {
     if (genreSelect) {
       genreSelect.innerHTML = '<option value="all">All Genres</option>';
       Array.from(genres).sort().forEach(g => {
-        genreSelect.innerHTML += `<option value="${g}">${g}</option>`;
+        genreSelect.innerHTML += `<option value="${g}">${this.personal.genreLabel(g)}</option>`;
       });
     }
 
@@ -906,7 +906,7 @@ class VinylApp {
   openRoulette() {
     const genre = document.getElementById('roulette-genre');
     if (genre.options.length === 1) {
-      for (const label of this.personal.genres) genre.add(new Option(label, label));
+      for (const label of this.personal.genres) genre.add(new Option(this.personal.genreLabel(label), label));
       genre.add(new Option('Unassigned', 'Unassigned'));
     }
     document.getElementById('roulette-result-box').classList.add('hidden');
@@ -1152,7 +1152,7 @@ class VinylApp {
               return `
                 <div>
                   <div class="flex justify-between text-xs mb-1">
-                    <span class="text-zinc-300 font-medium">${genre}</span>
+                    <span class="text-zinc-300 font-medium">${this.personal.genreLabel(genre)}</span>
                     <span class="text-zinc-400 font-mono">${count} (${pct}%)</span>
                   </div>
                   <div class="w-full h-2 bg-zinc-800 rounded-full overflow-hidden">
@@ -1227,7 +1227,7 @@ class VinylApp {
         `"${(info.artists?.[0]?.name || '').replace(/"/g, '""')}"`,
         `"${(info.title || '').replace(/"/g, '""')}"`,
         info.year || '',
-        `"${this.personal.record(item).genre || ''}"`,
+        `"${this.personal.genreLabel(this.personal.record(item).genre) || ''}"`,
         (this.personal.record(item).rating10 ?? (this.personal.record(item).rating || 0) * 2) || '',
         `"${info.labels?.[0]?.catno || ''}"`,
         `"${info.formats?.[0]?.descriptions?.join(', ') || 'Vinyl'}"`,

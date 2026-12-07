@@ -417,7 +417,7 @@ class DiscogsService {
       };
     }
     const endpoint = `/users/${this.username}/collection/folders/0/releases?page=${page}&per_page=${perPage}&sort=${sort}&sort_order=${sortOrder}`;
-    return await this._fetch(endpoint);
+    return await this._fetch(endpoint, { cache: "no-store" });
   }
 
   // Fetch All Collection Releases across all paginated pages

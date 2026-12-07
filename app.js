@@ -109,6 +109,23 @@ class VinylApp {
 
     document.getElementById('roulette-pick').addEventListener('click', () => this.spinRoulette());
 
+    document.getElementById('wantlist-container').addEventListener('click', event => {
+      const button = event.target.closest('[data-rank-action]');
+      if (!button) return;
+      const order = this.rankedWantlist().map(item => (item.basic_information || item).id);
+      const from = Number(button.dataset.rankIndex);
+      const action = button.dataset.rankAction;
+      const to = action === 'top' ? 0 : from + (action === 'up' ? -1 : 1);
+      if (from === to || from < 0 || from >= order.length || to < 0 || to >= order.length) return;
+      order.splice(to, 0, order.splice(from, 1)[0]);
+      localStorage.setItem(this.wantlistRankKey(), JSON.stringify(order));
+      this.renderWantlist();
+      const list = document.getElementById('wantlist-container');
+      const controls = [...list.querySelectorAll('[data-rank-index="' + to + '"]')];
+      (controls.find(control => control.dataset.rankAction === action && !control.disabled) ||
+        controls.find(control => !control.disabled))?.focus();
+    });
+
     // Barcode Scanner Controls
     document.getElementById('start-camera-scan-btn')?.addEventListener('click', () => {
       this.toggleCameraScanner();
@@ -487,12 +504,26 @@ class VinylApp {
     `;
   }
 
+  wantlistRankKey() {
+    const { username } = window.discogsService.getCredentials();
+    return 'vinyl_vault_wantlist_rank:' + (username || 'demo').toLowerCase();
+  }
+
+  rankedWantlist() {
+    let order = [];
+    try { order = JSON.parse(localStorage.getItem(this.wantlistRankKey())) || []; }
+    catch { /* Start with the Discogs order if the saved order is invalid. */ }
+    const positions = new Map((Array.isArray(order) ? order : []).map((id, index) => [id, index]));
+    const rank = item => positions.get((item.basic_information || item).id) ?? Infinity;
+    return [...this.wantlist].sort((a, b) => rank(a) - rank(b));
+  }
+
   // Render Wantlist & Deal Scanner Tab
   renderWantlist() {
     const container = document.getElementById('wantlist-container');
     if (!container) return;
 
-    const wantlist = this.recordsForFormat(this.wantlist);
+    const wantlist = this.rankedWantlist();
     if (wantlist.length === 0) {
       container.innerHTML = `
         <div class="py-16 text-center">
@@ -507,8 +538,9 @@ class VinylApp {
     }
 
     container.innerHTML = `
+      <p class="mb-4 text-sm text-zinc-400">${wantlist.length} wanted records · Ranked on this browser</p>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        ${wantlist.map(want => {
+        ${wantlist.map((want, index) => {
           const info = want.basic_information || want;
           const artist = info.artists?.[0]?.name || "Unknown Artist";
           const scan = window.marketDealScanner.generateMarketScan(want);
@@ -519,11 +551,16 @@ class VinylApp {
                 <img src="${info.thumb || info.cover_image}" alt="${info.title}" class="w-16 h-16 rounded-lg object-cover border border-zinc-800 flex-shrink-0" />
                 <div class="min-w-0 flex-1">
                   <div class="flex items-center justify-between">
-                    <span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">WANTLIST</span>
+                    <span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">Rank ${index + 1}</span>
                     <span class="text-xs text-zinc-400 font-mono">Target: <strong class="text-zinc-200">$${want.target_price || 40}</strong></span>
                   </div>
                   <h4 class="font-bold text-base text-zinc-100 truncate mt-1">${info.title}</h4>
                   <p class="text-xs text-zinc-400 font-medium">${artist} (${info.year || 'Vinyl'})</p>
+                  <div class="flex flex-wrap gap-2 mt-2">
+                    <button type="button" data-rank-index="${index}" data-rank-action="top" ${index === 0 ? 'disabled' : ''} class="rounded bg-zinc-800 px-2 py-1 text-xs disabled:opacity-40">Move to top</button>
+                    <button type="button" data-rank-index="${index}" data-rank-action="up" ${index === 0 ? 'disabled' : ''} class="rounded bg-zinc-800 px-2 py-1 text-xs disabled:opacity-40">Move up</button>
+                    <button type="button" data-rank-index="${index}" data-rank-action="down" ${index === wantlist.length - 1 ? 'disabled' : ''} class="rounded bg-zinc-800 px-2 py-1 text-xs disabled:opacity-40">Move down</button>
+                  </div>
                   ${want.notes ? `<p class="text-[11px] text-zinc-500 italic mt-1 line-clamp-1">"${want.notes}"</p>` : ''}
                 </div>
               </div>

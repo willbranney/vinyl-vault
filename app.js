@@ -104,8 +104,10 @@ class VinylApp {
 
     // Spin Roulette Button
     document.getElementById('spin-roulette-btn')?.addEventListener('click', () => {
-      this.spinRoulette();
+      this.openRoulette();
     });
+
+    document.getElementById('roulette-pick').addEventListener('click', () => this.spinRoulette());
 
     // Barcode Scanner Controls
     document.getElementById('start-camera-scan-btn')?.addEventListener('click', () => {
@@ -171,8 +173,7 @@ class VinylApp {
     }
   }
 
-  recordsForFormat(records) {
-    const format = this.activeFilter.format;
+  recordsForFormat(records, format = this.activeFilter.format) {
     return records.filter(item => {
       const info = item.basic_information || item;
       return (info.formats || []).some(entry => {
@@ -861,24 +862,40 @@ class VinylApp {
     }
   }
 
-  // "What Should I Spin?" Vinyl Turntable Roulette
+  openRoulette() {
+    const genre = document.getElementById('roulette-genre');
+    if (genre.options.length === 1) {
+      for (const label of this.personal.genres) genre.add(new Option(label, label));
+      genre.add(new Option('Unassigned', 'Unassigned'));
+    }
+    document.getElementById('roulette-result-box').classList.add('hidden');
+    document.getElementById('roulette-status').textContent = '';
+    document.getElementById('roulette-modal').classList.remove('hidden');
+  }
+
   spinRoulette() {
-    const candidates = this.filteredCollection;
+    const format = document.getElementById('roulette-format').value;
+    const genre = document.getElementById('roulette-genre').value;
+    const pool = format === 'all' ? this.collection : this.recordsForFormat(this.collection, format);
+    const candidates = pool.filter(item => !genre || (this.personal.record(item).genre || 'Unassigned') === genre);
+    const status = document.getElementById('roulette-status');
+    const spin = document.getElementById('roulette-pick');
+    if (spin.disabled) return;
     if (!candidates.length) {
-      this.showToast("No matching records to spin");
+      document.getElementById('roulette-result-box').classList.add('hidden');
+      status.textContent = 'No records match this genre and format.';
       return;
     }
-    const modal = document.getElementById('roulette-modal');
+    status.textContent = '';
+    spin.disabled = true;
     const disc = document.getElementById('roulette-vinyl-disc');
     const resultBox = document.getElementById('roulette-result-box');
-    if (!modal) return;
-
-    modal.classList.remove('hidden');
     resultBox?.classList.add('hidden');
     disc?.classList.remove('animate-spin-slow');
     disc?.classList.add('animate-spin-fast');
 
     setTimeout(() => {
+      spin.disabled = false;
       // Pick random record
       const randomIdx = Math.floor(Math.random() * candidates.length);
       const chosen = candidates[randomIdx];

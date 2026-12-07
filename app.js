@@ -177,6 +177,7 @@ class VinylApp {
 
       this.folders = await window.discogsService.getFolders();
       this.collection = collection;
+      this.personal.renderHistory();
       this.wantlist = wantlist;
       this.populateFilterDropdowns();
       this.applyFilters();
@@ -956,7 +957,7 @@ class VinylApp {
             <a href="https://www.youtube.com/results?search_query=${encodeURIComponent(`${info.artists?.[0]?.name} ${info.title} full album vinyl`)}" target="_blank" rel="noopener" class="flex-1 py-2 text-center text-xs font-bold rounded-lg bg-red-600 hover:bg-red-500 text-white transition-colors">
               Listen on YouTube ↗
             </a>
-            <button onclick="document.getElementById('roulette-modal').classList.add('hidden')" class="flex-1 py-2 text-xs font-bold rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 transition-colors">
+            <button type="button" data-play-copy="${this.personal.key(chosen)}" class="flex-1 py-2 text-xs font-bold rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 transition-colors">
               Drop the Needle!
             </button>
           </div>

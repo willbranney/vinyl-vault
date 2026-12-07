@@ -92,10 +92,20 @@
       </select>
     </div>
 
-    <details class="mb-4 rounded-xl border border-zinc-800 bg-zinc-900 p-3">
-      <summary class="cursor-pointer text-sm"><span id="currently-playing"></span> · Play history</summary>
-      <ol id="play-history" class="mt-3 max-h-72 overflow-auto space-y-2 text-sm"></ol>
-    </details>
+    <section aria-label="Now playing" class="mb-4 rounded-xl border border-zinc-800 bg-zinc-900 p-3">
+      <div class="flex items-center gap-3">
+        <img id="now-playing-cover" hidden alt="" class="w-14 h-14 rounded-lg object-cover">
+        <div class="min-w-0" aria-live="polite">
+          <div class="text-xs text-amber-400">Now playing</div>
+          <div id="currently-playing" class="font-bold text-sm truncate">Nothing played yet</div>
+          <div id="now-playing-artist" class="text-xs text-zinc-400 truncate"></div>
+        </div>
+      </div>
+      <details class="mt-2">
+        <summary class="cursor-pointer text-xs text-zinc-300">Play history</summary>
+        <ol id="play-history" class="mt-3 max-h-72 overflow-auto space-y-2 text-sm"></ol>
+      </details>
+    </section>
     <!-- TAB 1: COLLECTION (CRATE) -->
     <section id="tab-collection" class="tab-content">
       <!-- Search & Filter Bar -->
@@ -372,7 +382,7 @@
   <script src="js/ai-analyzer.js"></script>
   <script src="js/market-scanner.js"></script>
   <script src="cloud-config.js"></script>
-  <script src="personal.js?v=5"></script>
-  <script src="app.js?v=9"></script>
+  <script src="personal.js?v=10"></script>
+  <script src="app.js?v=10"></script>
 </body>
 </html>

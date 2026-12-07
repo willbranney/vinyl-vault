@@ -77,7 +77,7 @@ class VinylPersonal {
     if (!item) return;
     const info = item.basic_information || item;
     const key = 'play:' + crypto.randomUUID();
-    const value = { title: info.title.slice(0, 300), artist: (info.artists?.[0]?.name || 'Unknown artist').slice(0, 300), at: new Date().toISOString() };
+    const value = { title: info.title.slice(0, 300), artist: (info.artists?.[0]?.name || 'Unknown artist').slice(0, 300), at: new Date().toISOString(), cover: (info.cover_image || info.thumb || '').slice(0, 1500), releaseId: info.id };
     try {
       this.pending = true;
       if (this.ready) {
@@ -88,6 +88,7 @@ class VinylPersonal {
       if (!this.ready) localStorage.setItem('vinyl_personal_preview', JSON.stringify(this.local));
       this.renderHistory();
       this.app.showToast('Playing ' + value.title);
+      if (button.closest('#roulette-modal')) document.getElementById('roulette-modal').classList.add('hidden');
     } catch (error) {
       this.app.showToast(error.message, 'error');
     } finally {
@@ -99,7 +100,23 @@ class VinylPersonal {
     const history = Object.values(this.records || this.local).flatMap(record => record.play ? [record.play] : [])
       .sort((a, b) => b.at.localeCompare(a.at));
     const latest = history[0];
-    document.getElementById('currently-playing').textContent = latest ? 'Last played · ' + latest.artist + ' — ' + latest.title : 'Nothing played yet';
+    const cover = document.getElementById('now-playing-cover');
+    const title = document.getElementById('currently-playing');
+    const artist = document.getElementById('now-playing-artist');
+    title.textContent = latest?.title || 'Nothing played yet';
+    artist.textContent = latest?.artist || '';
+    const matching = latest && this.app.collection.map(item => item.basic_information || item)
+      .find(info => latest.releaseId ? info.id === latest.releaseId : info.title === latest.title && info.artists?.[0]?.name === latest.artist);
+    const coverUrl = latest?.cover || matching?.cover_image || matching?.thumb || '';
+    cover.hidden = true;
+    cover.onload = () => { cover.hidden = false; };
+    cover.onerror = () => { cover.hidden = true; };
+    if (/^https:\/\//i.test(coverUrl)) {
+      if (cover.getAttribute('src') === coverUrl && cover.complete && cover.naturalWidth) cover.hidden = false;
+      else cover.src = coverUrl;
+    } else {
+      cover.removeAttribute('src');
+    }
     const list = document.getElementById('play-history');
     list.replaceChildren(...history.map(play => {
       const item = document.createElement('li');

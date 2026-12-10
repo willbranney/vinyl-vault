@@ -285,6 +285,8 @@ class DiscogsService {
     this.token = localStorage.getItem('discogs_token') || '';
     this.username = localStorage.getItem('discogs_username') || '';
     this.isDemoMode = !this.token || !this.username;
+    this.cloudToken = '';
+    this.cloudMode = false;
     this.queue = [];
     this.isProcessingQueue = false;
     this.lastRequestTime = 0;
@@ -292,6 +294,8 @@ class DiscogsService {
   }
 
   setCredentials(token, username) {
+    this.cloudMode = false;
+    this.cloudToken = '';
     this.token = token.trim();
     this.username = username.trim();
     if (this.token && this.username) {
@@ -303,6 +307,22 @@ class DiscogsService {
       localStorage.removeItem('discogs_username');
       this.isDemoMode = true;
     }
+  }
+
+  connectCloud(username, googleToken) {
+    this.username = username;
+    this.cloudToken = googleToken;
+    this.cloudMode = true;
+    this.isDemoMode = false;
+    this.token = '';
+  }
+
+  clearLegacyCredentials() {
+    try { localStorage.removeItem('discogs_token'); localStorage.removeItem('discogs_username'); } catch {}
+  }
+
+  showDemo() {
+    this.isDemoMode = true;
   }
 
   getCredentials() {
@@ -350,7 +370,17 @@ class DiscogsService {
           ...(item.options.headers || {})
         };
 
-        const res = await fetch(url, { ...item.options, headers });
+        let res;
+        if (this.cloudMode) {
+          res = await fetch(new URL('/discogs', window.vinylVaultCloud.endpoint), {
+            method: 'POST', cache: 'no-store',
+            headers: { Authorization: 'Bearer ' + this.cloudToken, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ endpoint: item.endpoint, method: item.options.method || 'GET',
+              ...(item.options.body ? { body: JSON.parse(item.options.body) } : {}) })
+          });
+        } else {
+          res = await fetch(url, { ...item.options, headers });
+        }
         this.lastRequestTime = Date.now();
 
         if (res.status === 429) {
@@ -362,7 +392,7 @@ class DiscogsService {
 
         if (!res.ok) {
           if (res.status === 401) {
-            throw new Error(`Discogs Authentication Failed (401): Invalid or missing Personal Access Token.`);
+            throw new Error(this.cloudMode ? 'Google sign-in expired or Discogs connection rejected. Sign in from Settings.' : 'Discogs Authentication Failed (401): Invalid or missing Personal Access Token.');
           } else if (res.status === 404) {
             throw new Error(`Discogs User Not Found (404): Please check that your username "${this.username}" is correct.`);
           } else if (res.status === 403) {

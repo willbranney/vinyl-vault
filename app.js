@@ -24,6 +24,9 @@ class VinylApp {
     document.addEventListener('toggle', event => {
       if (event.target.matches?.('[data-release-details]')) this.loadReleasePanel(event.target);
     }, true);
+    this.lastDiscogsSync = 0;
+    this.syncPromise = null;
+    this.demoSelected = false;
     this.personal = new VinylPersonal(this);
     this.init();
   }
@@ -31,7 +34,25 @@ class VinylApp {
   async init() {
     this.populateSettingsInputs();
     this.bindEvents();
-    await this.loadData();
+    if (!window.discogsService.isDemoMode) await this.loadData();
+    else this.setDiscogsStatus('Sign in with Google to connect your Discogs library.');
+    const refresh = () => {
+      if (document.hidden || window.discogsService.isDemoMode || Date.now() - this.lastDiscogsSync <= 60000) return;
+      const service = window.discogsService;
+      if (service.cloudMode && this.personal.token) {
+        try {
+          const expiry = JSON.parse(atob(this.personal.token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).exp;
+          if (expiry * 1000 < Date.now() + 30000) {
+            this.setDiscogsStatus('Google sign-in expired. Reconnecting…');
+            window.google?.accounts.id.prompt();
+            return;
+          }
+        } catch {}
+      }
+      this.loadData();
+    };
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
     this.render();
     this.updateStats();
   }
@@ -144,11 +165,14 @@ class VinylApp {
       this.saveSettings();
     });
 
-    document.getElementById('demo-mode-btn')?.addEventListener('click', () => {
-      window.discogsService.setCredentials('', '');
+    document.getElementById('demo-mode-btn')?.addEventListener('click', async () => {
+      if (this.syncPromise) await this.syncPromise;
+      this.demoSelected = true;
+      window.discogsService.showDemo();
       this.loadData();
       this.showToast('Switched to Curated Demo Collection');
     });
+    document.getElementById('discogs-refresh-btn')?.addEventListener('click', () => this.restoreDiscogs());
 
     // Export Data Buttons (Google Drive / JSON / CSV)
     document.getElementById('export-json-btn')?.addEventListener('click', () => this.exportCollectionJSON());
@@ -158,8 +182,57 @@ class VinylApp {
     document.getElementById('run-custom-ai-btn')?.addEventListener('click', () => this.runCustomAiQuery());
   }
 
+  setDiscogsStatus(message) {
+    document.querySelectorAll('[data-discogs-status]').forEach(el => { el.textContent = message; });
+  }
+
+  async connectDiscogsCloud(googleToken) {
+    try {
+      const response = await fetch(new URL('/discogs', window.vinylVaultCloud.endpoint), {
+        headers: { Authorization: 'Bearer ' + googleToken }, cache: 'no-store'
+      });
+      const data = await response.json();
+      if (!response.ok || !data.username) throw new Error(data.error || 'Cloud connection not available');
+      const check = await fetch(new URL('/discogs', window.vinylVaultCloud.endpoint), {
+        method: 'POST', headers: { Authorization: 'Bearer ' + googleToken, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ endpoint: '/oauth/identity', method: 'GET' }), cache: 'no-store'
+      });
+      const identity = await check.json();
+      if (!check.ok || identity.username?.toLowerCase() !== data.username.toLowerCase()) throw new Error('Discogs credentials did not validate');
+      if (this.syncPromise) await this.syncPromise;
+      window.discogsService.connectCloud(data.username, googleToken);
+      this.demoSelected = false;
+      document.getElementById('settings-token').value = '';
+      document.getElementById('settings-username').value = data.username;
+      this.setDiscogsStatus('Connected securely via Google. Syncing Discogs…');
+      await this.loadData();
+    } catch (err) {
+      this.setDiscogsStatus('Cloud Discogs: ' + err.message + (window.discogsService.token ? ' · Local connection retained.' : ''));
+    }
+  }
+
+  restoreDiscogs() {
+    this.demoSelected = false;
+    if (this.personal.token && (window.discogsService.cloudMode || !window.discogsService.token)) return this.connectDiscogsCloud(this.personal.token);
+    const service = window.discogsService;
+    if (service.token && service.username) {
+      service.isDemoMode = false;
+      return this.loadData();
+    }
+    this.setDiscogsStatus('Sign in with Google in Settings to connect Discogs.');
+    this.switchTab('settings');
+  }
+
   // Load Collection & Wantlist
   async loadData() {
+    if (this.syncPromise) return this.syncPromise;
+    this.syncPromise = this.performDiscogsSync();
+    try { return await this.syncPromise; }
+    finally { this.syncPromise = null; }
+  }
+
+  async performDiscogsSync() {
+    this.setDiscogsStatus('Syncing Discogs…');
     this.showLoading(true, 'Syncing Discogs Collection...');
     try {
       const collection = await window.discogsService.getAllCollection((page, totalPages, loaded, total) => {
@@ -178,8 +251,16 @@ class VinylApp {
       this.populateFilterDropdowns();
       this.applyFilters();
       this.updateStats();
+      if (!window.discogsService.isDemoMode) {
+        if (window.discogsService.cloudMode) window.discogsService.clearLegacyCredentials();
+        this.lastDiscogsSync = Date.now();
+        this.setDiscogsStatus((window.discogsService.cloudMode ? 'Cloud connected' : 'Local connection') +
+          ' · Last synced ' + new Date(this.lastDiscogsSync).toLocaleString());
+      } else this.setDiscogsStatus('Demo crate · Your Discogs connection is unchanged.');
+      if (this.currentTab === 'wantlist') this.renderWantlist();
       this.showToast(`Imported ${this.collection.length} records & ${this.wantlist.length} wantlist items!`);
     } catch (err) {
+      this.setDiscogsStatus('Sync failed: ' + err.message + (this.lastDiscogsSync ? ' · Last successful sync ' + new Date(this.lastDiscogsSync).toLocaleString() : ''));
       console.error('Failed to load data:', err);
       this.showToast(`Error: ${err.message}`, 'error');
     } finally {
@@ -1249,8 +1330,11 @@ class VinylApp {
     const username = document.getElementById('settings-username')?.value || '';
     const openAiKey = document.getElementById('settings-openai-key')?.value || '';
 
-    window.discogsService.setCredentials(token, username);
     window.collectionAIAnalyzer.setOpenAiKey(openAiKey);
+    if (!token.trim() || !username.trim()) {
+      return this.restoreDiscogs();
+    }
+    window.discogsService.setCredentials(token, username);
 
     this.showToast('Credentials saved successfully!');
     this.loadData();

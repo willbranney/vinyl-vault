@@ -36,7 +36,7 @@
         <h1 class="text-base sm:text-lg font-extrabold tracking-tight bg-gradient-to-r from-zinc-100 via-amber-200 to-amber-400 bg-clip-text text-transparent">
           VinylVault
         </h1>
-        <p class="text-[10px] text-zinc-400 font-mono hidden sm:block">Discogs Sync • AI Crate Intelligence • Deal Scanner</p>
+        <p class="text-[10px] text-zinc-400 font-mono hidden sm:block"><span data-discogs-status role="status">Connecting to Discogs…</span></p>
       </div>
     </div>
 
@@ -250,6 +250,8 @@
     <section id="tab-settings" class="tab-content hidden">
       <div class="p-4 mb-4 rounded-xl bg-zinc-900 border border-zinc-800">
         <h2 class="text-base font-bold">Personal library sync</h2>
+        <p data-discogs-status role="status" class="text-xs text-amber-400 my-2"></p>
+        <button id="discogs-refresh-btn" type="button" class="text-sm text-amber-400 mr-4">Sync Discogs now</button>
         <p id="personal-sync-status" role="status" class="text-sm text-zinc-400 my-2"></p>
         <div id="personal-signin"></div>
         <button id="personal-refresh" hidden type="button" class="text-sm text-amber-400 mt-2">Refresh personal data</button>
@@ -257,7 +259,7 @@
       <div class="max-w-2xl mx-auto space-y-6">
         <div>
           <h2 class="text-2xl font-extrabold text-zinc-100">Settings & Discogs Connection</h2>
-          <p class="text-xs sm:text-sm text-zinc-400 mt-1">Connect your private Discogs account to sync your vinyl collection and wantlist.</p>
+          <p class="text-xs sm:text-sm text-zinc-400 mt-1">Sign in with Google to use the private cloud Discogs connection. The local credentials below are an optional fallback.</p>
         </div>
 
         <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 space-y-4">
@@ -280,7 +282,7 @@
 
           <div class="pt-3 flex flex-wrap gap-3">
             <button id="save-settings-btn" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-extrabold text-xs transition-colors">
-              Save & Sync Discogs
+              Save local credentials & sync
             </button>
             <button id="demo-mode-btn" class="py-2.5 px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold text-xs transition-colors">
               Load Curated Demo Crate
@@ -353,11 +355,11 @@
 
   <!-- MODAL: "WHAT SHOULD I SPIN?" ROULETTE -->
   <!-- Application Scripts -->
-  <script src="discogs.js?v=7"></script>
+  <script src="discogs.js?v=15"></script>
   <script src="js/ai-analyzer.js"></script>
   <script src="js/market-scanner.js"></script>
   <script src="cloud-config.js"></script>
-  <script src="personal.js?v=13"></script>
-  <script src="app.js?v=14"></script>
+  <script src="personal.js?v=15"></script>
+  <script src="app.js?v=15"></script>
 </body>
 </html>

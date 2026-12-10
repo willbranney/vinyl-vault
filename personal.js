@@ -29,6 +29,7 @@ class VinylPersonal {
         google.accounts.id.initialize({ client_id: this.config.clientId, auto_select: true, use_fedcm_for_prompt: true, callback: response => {
           this.token = response.credential;
           this.refresh();
+          this.app.connectDiscogsCloud(response.credential);
         } });
         google.accounts.id.renderButton(document.getElementById('personal-signin'), { theme: 'outline', size: 'medium' });
         google.accounts.id.prompt();

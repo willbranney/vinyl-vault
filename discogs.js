@@ -290,7 +290,9 @@ class DiscogsService {
     this.queue = [];
     this.isProcessingQueue = false;
     this.lastRequestTime = 0;
-    this.minRequestInterval = 1100; // ~55 requests/min to safely stay under Discogs 60/min limit
+    this.minRequestInterval = 1800; // conservative request spacing
+    this.blockedUntil = 0;
+    this.limitAttempts = 0;
   }
 
   setCredentials(token, username) {
@@ -333,6 +335,36 @@ class DiscogsService {
     };
   }
 
+  cooldownUntil() {
+    try { this.blockedUntil = Math.max(this.blockedUntil, Number(localStorage.getItem('discogs_blocked_until')) || 0); } catch {}
+    return this.blockedUntil;
+  }
+
+  rateLimitError(response) {
+    let attempt = this.limitAttempts;
+    try { attempt = Math.max(attempt, Number(localStorage.getItem('discogs_limit_attempts')) || 0); } catch {}
+    this.limitAttempts = Math.min(attempt + 1, 5);
+    const retryAfter = response?.headers?.get('Retry-After');
+    const delay = retryAfter && /^\d+$/.test(retryAfter) ? Number(retryAfter) * 1000 : retryAfter ? Math.max(0, Date.parse(retryAfter) - Date.now()) : 0;
+    this.blockedUntil = Math.max(this.cooldownUntil(), Date.now() + Math.max(Number.isFinite(delay) ? delay : 0, Math.min(1800000, 120000 * 2 ** (this.limitAttempts - 1))));
+    try { localStorage.setItem('discogs_blocked_until', String(this.blockedUntil)); localStorage.setItem('discogs_limit_attempts', String(this.limitAttempts)); } catch {}
+    return this.cooldownError();
+  }
+
+  cooldownError() {
+    const error = new Error('Discogs rate limit (429). Sync paused until ' + new Date(this.cooldownUntil()).toLocaleTimeString() + '.');
+    error.status = 429;
+    error.retryAt = this.cooldownUntil();
+    return error;
+  }
+
+  clearRateLimit() {
+    if (Date.now() < this.cooldownUntil()) return;
+    this.limitAttempts = 0;
+    this.blockedUntil = 0;
+    try { localStorage.removeItem('discogs_blocked_until'); localStorage.removeItem('discogs_limit_attempts'); } catch {}
+  }
+
   // Rate-limited request queue
   async getReleaseDetails(id) {
     return this._fetch('/releases/' + encodeURIComponent(id));
@@ -344,6 +376,7 @@ class DiscogsService {
       return null;
     }
 
+    if (Date.now() < this.cooldownUntil()) throw this.cooldownError();
     return new Promise((resolve, reject) => {
       this.queue.push({ endpoint, options, resolve, reject });
       this._processQueue();
@@ -363,6 +396,7 @@ class DiscogsService {
 
       const item = this.queue.shift();
       try {
+        if (Date.now() < this.cooldownUntil()) throw this.cooldownError();
         const url = `${DISCOGS_BASE_URL}${item.endpoint}`;
         const headers = {
           'User-Agent': 'VinylVaultApp/1.0.0 (https://github.com/vinyl-vault)',
@@ -384,10 +418,9 @@ class DiscogsService {
         this.lastRequestTime = Date.now();
 
         if (res.status === 429) {
-          console.warn('Discogs Rate Limit hit. Backing off 10s...');
-          await new Promise(r => setTimeout(r, 10000));
-          this.queue.unshift(item); // retry
-          continue;
+          const error = this.rateLimitError(res);
+          for (const queued of this.queue.splice(0)) queued.reject(error);
+          throw error;
         }
 
         if (!res.ok) {

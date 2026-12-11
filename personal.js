@@ -56,6 +56,14 @@ class VinylPersonal {
     return value === 'Indie Rock' ? 'Indie' : value;
   }
 
+  lastPlayed(item) {
+    if (this.ready && !this.records) return 'Not synced';
+    const info = item.basic_information || item;
+    const legacyKey = (info.artists?.[0]?.name || 'Unknown artist') + '\u0000' + info.title;
+    const at = [this.latestByRelease?.get(String(info.id)), this.latestByAlbum?.get(legacyKey)].filter(Boolean).sort().at(-1);
+    return at ? new Date(at).toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'}) : 'Never';
+  }
+
   controls(item) {
     const key = this.key(item);
     if (!key) return '';
@@ -73,6 +81,7 @@ class VinylPersonal {
       <select aria-label="My genre" data-personal-key="${key}" data-personal-field="genre" class="bg-zinc-950 border border-zinc-700 rounded px-1 py-1 text-xs max-w-full">
         ${['', ...this.genres].map(option => `<option value="${option}" ${genre === option ? 'selected' : ''}>${this.genreLabel(option) || 'Unassigned'}</option>`).join('')}
       </select>
+      <p data-last-played="${key}" class="basis-full text-[11px] text-zinc-400">Last played: ${this.lastPlayed(item)}</p>
     </div>`;
   }
 
@@ -86,7 +95,7 @@ class VinylPersonal {
     try {
       this.pending = true;
       if (this.ready) {
-        if (!this.records) throw new Error('Sign in from Settings to save play history');
+        if (!this.records) throw new Error('Use Google sign-in next to Sync to save play history');
         await this.request({ key, field: 'play', value });
       }
       (this.records || this.local)[key] = { play: value };
@@ -94,6 +103,7 @@ class VinylPersonal {
       this.renderHistory();
       this.app.showToast('Playing ' + value.title);
       if (button.closest('#roulette-modal')) document.getElementById('roulette-modal').open = false;
+      document.getElementById('now-playing-panel').open = true;
     } catch (error) {
       this.app.showToast(error.message, 'error');
     } finally {
@@ -104,6 +114,19 @@ class VinylPersonal {
   renderHistory() {
     const history = Object.values(this.records || this.local).flatMap(record => record.play ? [record.play] : [])
       .sort((a, b) => b.at.localeCompare(a.at));
+    this.latestByRelease = new Map();
+    this.latestByAlbum = new Map();
+    for (const play of history) {
+      if (!Number.isFinite(Date.parse(play.at))) continue;
+      const index = play.releaseId ? this.latestByRelease : this.latestByAlbum;
+      const key = play.releaseId ? String(play.releaseId) : play.artist + '\u0000' + play.title;
+      if (!index.has(key)) index.set(key, play.at);
+    }
+    const itemsByKey = new Map(this.app.collection.map(item => [this.key(item), item]));
+    document.querySelectorAll('[data-last-played]').forEach(el => {
+      const item = itemsByKey.get(el.dataset.lastPlayed);
+      if (item) el.textContent = 'Last played: ' + this.lastPlayed(item);
+    });
     const latest = history[0];
     const cover = document.getElementById('now-playing-cover');
     const title = document.getElementById('currently-playing');

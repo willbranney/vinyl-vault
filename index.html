@@ -137,6 +137,28 @@
               <option value="all">All Decades</option>
             </select>
 
+            <select id="filter-rating" aria-label="Rating" class="bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-300 focus:outline-none focus:border-amber-500 flex-1 sm:flex-none">
+              <option value="all">All Ratings</option>
+              <option value="0">Unrated</option>
+              <optgroup label="Minimum rating">
+                <option value="min:9">9+ / 10</option>
+                <option value="min:8">8+ / 10</option>
+                <option value="min:7">7+ / 10</option>
+              </optgroup>
+              <optgroup label="Exact rating">
+                <option value="10">10 / 10</option>
+                <option value="9">9 / 10</option>
+                <option value="8">8 / 10</option>
+                <option value="7">7 / 10</option>
+                <option value="6">6 / 10</option>
+                <option value="5">5 / 10</option>
+                <option value="4">4 / 10</option>
+                <option value="3">3 / 10</option>
+                <option value="2">2 / 10</option>
+                <option value="1">1 / 10</option>
+              </optgroup>
+            </select>
+
             <select id="filter-sort" class="bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-300 focus:outline-none focus:border-amber-500 flex-1 sm:flex-none">
               <option value="artist_asc">Artist (A-Z)</option>
               <option value="artist_desc">Artist (Z-A)</option>
@@ -310,6 +332,6 @@
   <script src="js/market-scanner.js"></script>
   <script src="cloud-config.js"></script>
   <script src="personal.js?v=17"></script>
-  <script src="app.js?v=22"></script>
+  <script src="app.js?v=23"></script>
 </body>
 </html>

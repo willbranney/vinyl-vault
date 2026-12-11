@@ -260,13 +260,13 @@
       <div class="max-w-2xl mx-auto space-y-6">
         <div>
           <h2 class="text-2xl font-extrabold text-zinc-100">Settings & Discogs Connection</h2>
-          <p class="text-xs sm:text-sm text-zinc-400 mt-1">Enter your Discogs username and personal access token once. This browser remembers them and syncs when you open VinylVault. Use Sync Discogs now whenever you want to refresh. Google sign-in is only for your ratings, genres and play history.</p>
+          <p class="text-xs sm:text-sm text-zinc-400 mt-1">Your Discogs connection is stored privately in Cloudflare. Sign in with Google to restore it automatically and sync directly with Discogs when you open VinylVault. You do not need to enter your key again. Use the fields below only if you need a temporary browser-local override.</p>
         </div>
 
         <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 space-y-4">
           <div>
             <label class="block text-xs font-bold text-zinc-300 uppercase tracking-wider mb-1.5">Discogs Personal Access Token</label>
-            <input type="password" id="settings-token" placeholder="Generate in Discogs Settings > Developers" class="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-xs sm:text-sm text-zinc-100 focus:outline-none focus:border-amber-500 font-mono" />
+            <input type="password" id="settings-token" placeholder="Stored privately via Google sign-in" class="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-xs sm:text-sm text-zinc-100 focus:outline-none focus:border-amber-500 font-mono" />
             <p class="text-[11px] text-zinc-500 mt-1">Get your free token from <a href="https://www.discogs.com/settings/developers" target="_blank" class="text-amber-400 underline">discogs.com/settings/developers</a></p>
           </div>
 
@@ -283,7 +283,7 @@
 
           <div class="pt-3 flex flex-wrap gap-3">
             <button id="save-settings-btn" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-extrabold text-xs transition-colors">
-              Remember Discogs connection & sync
+              Save local override & sync
             </button>
             <button id="demo-mode-btn" class="py-2.5 px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold text-xs transition-colors">
               Load Curated Demo Crate
@@ -361,6 +361,6 @@
   <script src="js/market-scanner.js"></script>
   <script src="cloud-config.js"></script>
   <script src="personal.js?v=15"></script>
-  <script src="app.js?v=18"></script>
+  <script src="app.js?v=19"></script>
 </body>
 </html>

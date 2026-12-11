@@ -96,7 +96,7 @@ class VinylPersonal {
     if (!item) return;
     const info = item.basic_information || item;
     const key = 'play:' + crypto.randomUUID();
-    const value = { title: info.title.slice(0, 300), artist: (info.artists?.[0]?.name || 'Unknown artist').slice(0, 300), at: new Date().toISOString(), cover: (info.cover_image || info.thumb || '').slice(0, 1500), releaseId: info.id };
+    const value = { title: info.title.slice(0, 300), artist: (info.artists?.[0]?.name || 'Unknown artist').slice(0, 300), at: new Date().toISOString(), cover: (info.cover_image || info.thumb || '').slice(0, 1500), releaseId: info.id, copyKey: this.key(item) };
     try {
       this.pending = true;
       if (this.ready) {
@@ -133,14 +133,37 @@ class VinylPersonal {
       const item = itemsByKey.get(el.dataset.lastPlayed);
       if (item) el.textContent = 'Last played: ' + this.lastPlayed(item);
     });
+    // Resolve the actual collection copy rather than the currently filtered grid.
+    const byRelease = new Map();
+    const byAlbum = new Map();
+    for (const item of this.app.collection) {
+      const info = item.basic_information || item;
+      const id = String(info.id);
+      const albumKey = (info.artists?.[0]?.name || 'Unknown artist') + '\u0000' + info.title;
+      if (!byRelease.has(id)) byRelease.set(id, item);
+      if (!byAlbum.has(albumKey)) byAlbum.set(albumKey, item);
+    }
+    const resolvePlay = play => !play ? null :
+      (play.copyKey && itemsByKey.get(play.copyKey)) ||
+      (play.releaseId ? byRelease.get(String(play.releaseId)) : byAlbum.get(play.artist + '\u0000' + play.title));
+    const openAlbum = item => {
+      if (item) this.app.openReleaseModal((item.basic_information || item).id, this.key(item));
+    };
     const latest = history[0];
     const cover = document.getElementById('now-playing-cover');
     const title = document.getElementById('currently-playing');
     const artist = document.getElementById('now-playing-artist');
     title.textContent = latest?.title || 'Nothing played yet';
     artist.textContent = latest?.artist || '';
-    const matching = latest && this.app.collection.map(item => item.basic_information || item)
-      .find(info => latest.releaseId ? info.id === latest.releaseId : info.title === latest.title && info.artists?.[0]?.name === latest.artist);
+    const matchingItem = resolvePlay(latest);
+    const matching = matchingItem?.basic_information || matchingItem;
+    const nowButton = document.getElementById('now-playing-link');
+    if (nowButton) {
+      nowButton.disabled = !matchingItem;
+      nowButton.onclick = matchingItem ? () => openAlbum(matchingItem) : null;
+      nowButton.setAttribute('aria-label', matchingItem ? 'Open ' + latest.title + ' by ' + latest.artist + ' to rate' : 'Now Playing');
+      nowButton.title = matchingItem ? 'Open album and rate' : '';
+    }
     const coverUrl = latest?.cover || matching?.cover_image || matching?.thumb || '';
     cover.hidden = true;
     cover.onload = () => { cover.hidden = false; };
@@ -152,15 +175,20 @@ class VinylPersonal {
       cover.removeAttribute('src');
     }
     const list = document.getElementById('play-history');
-    const releaseInfo = this.app.collection.map(item => item.basic_information || item);
-    const byRelease = new Map(releaseInfo.map(info => [String(info.id), info]));
-    const byAlbum = new Map(releaseInfo.map(info => [(info.artists?.[0]?.name || 'Unknown artist') + '\u0000' + info.title, info]));
     const cards = history.map(play => {
       const item = document.createElement('li');
       item.className = 'min-w-0 rounded-lg bg-zinc-950 border border-zinc-800 overflow-hidden';
-      const album = (play.releaseId && byRelease.get(String(play.releaseId))) || byAlbum.get(play.artist + '\u0000' + play.title);
+      const collectionItem = resolvePlay(play);
+      const album = collectionItem?.basic_information || collectionItem;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'block w-full h-full text-left enabled:cursor-pointer enabled:hover:bg-zinc-800 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-400 disabled:cursor-default';
+      button.disabled = !collectionItem;
+      button.setAttribute('aria-label', collectionItem ? 'Open ' + play.title + ' by ' + play.artist + ' to rate' : play.title + ' by ' + play.artist);
+      button.title = collectionItem ? 'Open album and rate' : 'Album no longer in collection';
+      if (collectionItem) button.addEventListener('click', () => openAlbum(collectionItem));
       const artwork = play.cover || album?.cover_image || album?.thumb || '';
-      const coverBox = document.createElement('div');
+      const coverBox = document.createElement('span');
       coverBox.className = 'relative aspect-square bg-zinc-800 flex items-center justify-center';
       const fallback = document.createElement('span');
       fallback.className = 'text-zinc-500 text-xs';
@@ -175,20 +203,21 @@ class VinylPersonal {
         image.onerror = () => { image.hidden = true; };
         coverBox.append(image);
       }
-      const meta = document.createElement('div');
-      meta.className = 'p-2 space-y-0.5';
-      const title = document.createElement('p');
-      title.className = 'text-xs font-semibold text-zinc-100 break-words line-clamp-2';
+      const meta = document.createElement('span');
+      meta.className = 'block p-2 space-y-0.5';
+      const title = document.createElement('span');
+      title.className = 'block text-xs font-semibold text-zinc-100 break-words line-clamp-2';
       title.textContent = play.title;
-      const artist = document.createElement('p');
-      artist.className = 'text-[11px] text-zinc-400 break-words line-clamp-1';
+      const artist = document.createElement('span');
+      artist.className = 'block text-[11px] text-zinc-400 break-words line-clamp-1';
       artist.textContent = play.artist;
       const date = document.createElement('time');
       date.className = 'block text-[10px] text-zinc-500';
       date.dateTime = play.at;
       date.textContent = new Date(play.at).toLocaleString('en-GB', {day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit'});
       meta.append(title, artist, date);
-      item.append(coverBox, meta);
+      button.append(coverBox, meta);
+      item.append(button);
       return item;
     });
     if (!cards.length) {

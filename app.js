@@ -40,7 +40,7 @@ class VinylApp {
       this.restoreSyncCache();
       await this.loadData();
     } else {
-      this.setDiscogsStatus('Connect Discogs once in Settings. Your credentials will be remembered on this browser.');
+      this.setDiscogsStatus('Waiting for Google sign-in to restore your saved Discogs connection.');
     }
     this.render();
     this.updateStats();
@@ -200,8 +200,38 @@ class VinylApp {
     this.setDiscogsStatus(error.message + ' No automatic retries. Use Sync Discogs now after the cooldown.' + (this.lastDiscogsSync ? ' Last synced ' + new Date(this.lastDiscogsSync).toLocaleString() + '.' : ''));
   }
 
-  // Google sign-in is only for ratings, genres and play history; never replaces the saved Discogs connection.
-  connectDiscogsCloud() {}
+  // The private worker only restores credentials after Google verifies the owner.
+  // Discogs requests always go directly from this browser to Discogs.
+  async connectDiscogsCloud(googleToken) {
+    const service = window.discogsService;
+    if (this.demoSelected || (service.token && service.username)) return;
+    if (this.cloudRestorePromise) return this.cloudRestorePromise;
+    this.setDiscogsStatus('Restoring your saved Discogs connection…');
+    this.cloudRestorePromise = (async () => {
+      try {
+        const response = await fetch(new URL('/discogs-credentials', window.vinylVaultCloud.endpoint), {
+          headers: { Authorization: 'Bearer ' + googleToken }, cache: 'no-store', credentials: 'omit'
+        });
+        if (!response.ok) throw new Error('Could not restore the saved connection (HTTP ' + response.status + ')');
+        const data = await response.json();
+        if (typeof data.token !== 'string' || !data.token.trim() || typeof data.username !== 'string' || !data.username.trim()) throw new Error('Saved connection is incomplete');
+        // Do not override any credentials entered manually while the request was pending.
+        if (this.demoSelected || (service.token && service.username)) return;
+        service.cloudMode = false;
+        service.cloudToken = '';
+        service.token = data.token.trim();
+        service.username = data.username.trim();
+        service.isDemoMode = false;
+        document.getElementById('settings-username').value = service.username;
+        // The centrally stored key remains the source of truth; no browser storage is required.
+        this.restoreSyncCache();
+        await this.loadData();
+      } catch (err) {
+        if (!service.token || !service.username) this.setDiscogsStatus('Saved Discogs connection: ' + err.message + '. Use Sync Discogs now to retry.');
+      } finally { this.cloudRestorePromise = null; }
+    })();
+    return this.cloudRestorePromise;
+  }
 
   restoreDiscogs() {
     this.demoSelected = false;
@@ -212,7 +242,8 @@ class VinylApp {
       this.restoreSyncCache();
       return this.loadData();
     }
-    this.setDiscogsStatus('Enter your Discogs username and personal access token once in Settings.');
+    if (this.personal.token) return this.connectDiscogsCloud(this.personal.token);
+    this.setDiscogsStatus('Sign in with Google to restore your saved Discogs connection.');
     this.switchTab('settings');
   }
 

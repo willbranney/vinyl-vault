@@ -61,6 +61,7 @@
 
     <!-- Header Actions (Spin & Settings) -->
     <div class="flex items-center gap-2">
+      <button type="button" data-discogs-refresh class="px-2.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs text-amber-400 font-semibold" title="Sync Discogs now" aria-label="Sync Discogs now">↻ Sync</button>
       <button data-tab="settings" class="p-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-400 hover:text-zinc-200 transition-colors" title="Settings & Discogs Connection">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
       </button>
@@ -249,7 +250,7 @@
     <!-- TAB 6: SETTINGS -->
     <section id="tab-settings" class="tab-content hidden">
       <div class="p-4 mb-4 rounded-xl bg-zinc-900 border border-zinc-800">
-        <h2 class="text-base font-bold">Personal library sync</h2>
+        <h2 class="text-base font-bold">Discogs & personal library sync</h2>
         <p data-discogs-status role="status" class="text-xs text-amber-400 my-2"></p>
         <button id="discogs-refresh-btn" type="button" class="text-sm text-amber-400 mr-4">Sync Discogs now</button>
         <p id="personal-sync-status" role="status" class="text-sm text-zinc-400 my-2"></p>
@@ -259,7 +260,7 @@
       <div class="max-w-2xl mx-auto space-y-6">
         <div>
           <h2 class="text-2xl font-extrabold text-zinc-100">Settings & Discogs Connection</h2>
-          <p class="text-xs sm:text-sm text-zinc-400 mt-1">Sign in with Google to use the private cloud Discogs connection. The local credentials below are an optional fallback.</p>
+          <p class="text-xs sm:text-sm text-zinc-400 mt-1">Enter your Discogs username and personal access token once. This browser remembers them and syncs when you open VinylVault. Use Sync Discogs now whenever you want to refresh. Google sign-in is only for your ratings, genres and play history.</p>
         </div>
 
         <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 space-y-4">
@@ -282,7 +283,7 @@
 
           <div class="pt-3 flex flex-wrap gap-3">
             <button id="save-settings-btn" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-extrabold text-xs transition-colors">
-              Save local credentials & sync
+              Remember Discogs connection & sync
             </button>
             <button id="demo-mode-btn" class="py-2.5 px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold text-xs transition-colors">
               Load Curated Demo Crate
@@ -360,6 +361,6 @@
   <script src="js/market-scanner.js"></script>
   <script src="cloud-config.js"></script>
   <script src="personal.js?v=15"></script>
-  <script src="app.js?v=17"></script>
+  <script src="app.js?v=18"></script>
 </body>
 </html>

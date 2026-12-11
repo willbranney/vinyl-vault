@@ -301,9 +301,12 @@ class VinylApp {
       const info = item.basic_information || item;
       return (info.formats || []).some(entry => {
         const name = entry.name?.toLowerCase();
-        if (format === 'cd') return name === 'cd';
-        if (format === 'both' && name === 'cd') return true;
         const descriptions = entry.descriptions || [];
+        // Use Discogs' explicit Single or Maxi-Single format tag, not the title or track count.
+        const cdSingle = name === 'cd' && descriptions.some(value => /^(?:maxi[- ]?)?single$/i.test(value.trim()));
+        if (format === 'cd-single') return cdSingle;
+        if (format === 'cd') return name === 'cd' && !cdSingle;
+        if (format === 'both' && name === 'cd') return !cdSingle;
         const lp = descriptions.some(value => /^(?:\d+x)?LP$/i.test(value));
         const twelve = descriptions.some(value => /^(?:\d+x)?12\s*["″]$|^12 inch$/i.test(value));
         // These Discogs pressings use the 12-inch size without the LP tag.
@@ -317,6 +320,7 @@ class VinylApp {
   // Use the same classification as the collection filters, including known LP pressings.
   tileFormat(item) {
     if (this.recordsForFormat([item], 'vinyl').length) return 'LP';
+    if (this.recordsForFormat([item], 'cd-single').length) return 'CD Single';
     if (this.recordsForFormat([item], 'cd').length) return 'CD';
     if (this.recordsForFormat([item], '12-inch').length) return '12 Inch';
     return '';
@@ -1382,7 +1386,7 @@ class VinylApp {
 
   updateResultCount() {
     const el = document.getElementById('result-count-label');
-    const labels = { vinyl: 'vinyl LPs', '12-inch': '12-inch vinyl records', cd: 'CDs', both: 'LPs and CDs' };
+    const labels = { vinyl: 'vinyl LPs', '12-inch': '12-inch vinyl records', cd: 'CDs', 'cd-single': 'CD singles', both: 'LPs and CDs' };
     const total = this.recordsForFormat(this.collection).length;
     if (el) el.innerText = `Showing ${this.filteredCollection.length} of ${total} ${labels[this.activeFilter.format]}`;
   }

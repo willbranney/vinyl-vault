@@ -16,6 +16,7 @@ class VinylApp {
       search: '',
       genre: 'all',
       decade: 'all',
+      rating: 'all',
       format: 'vinyl',
       sort: 'artist_asc'
     };
@@ -105,6 +106,16 @@ class VinylApp {
       this.activeFilter.decade = e.target.value;
       this.applyFilters();
     });
+
+    // Rating Filter (personal ratings out of 10)
+    const ratingFilter = document.getElementById('filter-rating');
+    if (ratingFilter) {
+      ratingFilter.value = this.activeFilter.rating;
+      ratingFilter.addEventListener('change', () => {
+        this.activeFilter.rating = ratingFilter.value;
+        this.applyFilters();
+      });
+    }
 
     // Sort Filter
     document.getElementById('filter-sort')?.addEventListener('change', (e) => {
@@ -364,7 +375,7 @@ class VinylApp {
 
   // Filter & Sort Collection
   applyFilters() {
-    const { search, genre, decade, sort } = this.activeFilter;
+    const { search, genre, decade, rating, sort } = this.activeFilter;
 
     let list = this.recordsForFormat(this.collection).filter(item => {
       const info = item.basic_information || item;
@@ -387,7 +398,10 @@ class VinylApp {
       const itemDecade = info.year ? `${Math.floor(info.year / 10) * 10}s` : '';
       const matchesDecade = decade === 'all' || itemDecade === decade;
 
-      return matchesSearch && matchesGenre && matchesDecade;
+      const personal = this.personal.record(item);
+      const score = personal.rating10 ?? (personal.rating || 0) * 2;
+      const matchesRating = rating === 'all' || (rating.startsWith('min:') ? score >= Number(rating.slice(4)) : score === Number(rating));
+      return matchesSearch && matchesGenre && matchesDecade && matchesRating;
     });
 
     // Sorting

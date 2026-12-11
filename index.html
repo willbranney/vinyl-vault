@@ -75,16 +75,6 @@
       </div>
     </div>
 
-    <div class="flex items-center justify-end gap-2 mb-4">
-      <label for="format-choice" class="text-xs text-zinc-400">Format</label>
-      <select id="format-choice" class="bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-200">
-        <option value="vinyl">Vinyl - LP</option>
-        <option value="12-inch">Vinyl - 12 inch</option>
-        <option value="cd">CD</option>
-        <option value="both">Both</option>
-      </select>
-    </div>
-
     <section aria-label="Playback" class="mb-4 grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
       <details id="now-playing-panel" class="min-w-0 rounded-xl border border-zinc-800 bg-zinc-900 p-3">
         <summary class="cursor-pointer text-sm font-semibold text-amber-400">Now Playing</summary>
@@ -114,7 +104,7 @@
       </details>
       <details id="play-history-panel" class="min-w-0 rounded-xl border border-zinc-800 bg-zinc-900 p-3">
         <summary class="cursor-pointer text-sm font-semibold text-amber-400">Play History</summary>
-        <ol id="play-history" class="mt-3 max-h-72 overflow-auto space-y-2 text-sm"></ol>
+        <ol id="play-history" class="mt-3 max-h-96 overflow-auto grid grid-cols-2 gap-3 text-sm pr-1"></ol>
       </details>
     </section>
     <!-- TAB 1: COLLECTION -->
@@ -131,7 +121,13 @@
           </div>
 
           <!-- Filters -->
-          <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+          <div class="flex items-center gap-2 flex-wrap">
+            <select id="format-choice" aria-label="Format" class="bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-300 focus:outline-none focus:border-amber-500 flex-1 sm:flex-none">
+              <option value="vinyl">LP</option>
+              <option value="cd">CD</option>
+              <option value="both">CD &amp; LP</option>
+              <option value="12-inch">12-inch</option>
+            </select>
             <select id="filter-genre" class="bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-300 focus:outline-none focus:border-amber-500 flex-1 sm:flex-none">
               <option value="all">All Genres</option>
             </select>
@@ -147,6 +143,7 @@
               <option value="year_desc">Year (Newest)</option>
               <option value="year_asc">Year (Oldest)</option>
               <option value="added_desc">Recently Added</option>
+              <option value="played_desc">Last Played (Most Recent)</option>
             </select>
 
             <!-- Grid / List Switcher -->
@@ -311,7 +308,7 @@
   <script src="js/ai-analyzer.js"></script>
   <script src="js/market-scanner.js"></script>
   <script src="cloud-config.js"></script>
-  <script src="personal.js?v=16"></script>
-  <script src="app.js?v=20"></script>
+  <script src="personal.js?v=17"></script>
+  <script src="app.js?v=21"></script>
 </body>
 </html>

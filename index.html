@@ -78,13 +78,13 @@
     <section aria-label="Playback" class="mb-4 grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
       <details id="now-playing-panel" class="min-w-0 rounded-xl border border-zinc-800 bg-zinc-900 p-3">
         <summary class="cursor-pointer text-sm font-semibold text-amber-400">Now Playing</summary>
-        <div class="flex items-center gap-3 mt-3">
+        <button type="button" id="now-playing-link" disabled class="flex items-center gap-3 mt-3 w-full text-left rounded-lg p-1 enabled:cursor-pointer enabled:hover:bg-zinc-800 focus-visible:ring-2 focus-visible:ring-amber-400 disabled:cursor-default">
           <img id="now-playing-cover" hidden alt="" class="w-14 h-14 rounded-lg object-cover flex-shrink-0">
-          <div class="min-w-0" aria-live="polite">
-            <div id="currently-playing" class="font-bold text-sm break-words">Nothing played yet</div>
-            <div id="now-playing-artist" class="text-xs text-zinc-400 break-words"></div>
-          </div>
-        </div>
+          <span class="min-w-0" aria-live="polite">
+            <span id="currently-playing" class="block font-bold text-sm break-words">Nothing played yet</span>
+            <span id="now-playing-artist" class="block text-xs text-zinc-400 break-words"></span>
+          </span>
+        </button>
       </details>
       <details id="roulette-modal" class="min-w-0 rounded-xl border border-zinc-800 bg-zinc-900 p-3">
         <summary class="cursor-pointer text-sm font-semibold text-amber-400">What to Play</summary>
@@ -331,7 +331,7 @@
   <script src="js/ai-analyzer.js"></script>
   <script src="js/market-scanner.js"></script>
   <script src="cloud-config.js"></script>
-  <script src="personal.js?v=17"></script>
+  <script src="personal.js?v=18"></script>
   <script src="app.js?v=23"></script>
 </body>
 </html>

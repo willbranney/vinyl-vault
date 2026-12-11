@@ -159,7 +159,7 @@ class VinylApp {
       this.demoSelected = true;
       window.discogsService.showDemo();
       this.loadData();
-      this.showToast('Switched to Curated Demo Collection');
+      this.showToast('Switched to Demo Collection');
     });
     document.querySelectorAll('[data-discogs-refresh], #discogs-refresh-btn').forEach(btn => btn.addEventListener('click', () => this.restoreDiscogs()));
 
@@ -283,7 +283,7 @@ class VinylApp {
         window.discogsService.clearRateLimit();
         this.saveSyncCache();
         this.setDiscogsStatus('Discogs connected · Last synced ' + new Date(this.lastDiscogsSync).toLocaleString());
-      } else this.setDiscogsStatus('Demo crate · Your Discogs connection is unchanged.');
+      } else this.setDiscogsStatus('Demo collection · Your Discogs connection is unchanged.');
       if (this.currentTab === 'wantlist') this.renderWantlist();
       this.showToast(`Imported ${this.collection.length} records & ${this.wantlist.length} wantlist items!`);
     } catch (err) {
@@ -312,6 +312,14 @@ class VinylApp {
         return name === 'vinyl' && (format === 'vinyl' ? isLp : twelve && !isLp);
       });
     });
+  }
+
+  // Use the same classification as the collection filters, including known LP pressings.
+  tileFormat(item) {
+    if (this.recordsForFormat([item], 'vinyl').length) return 'LP';
+    if (this.recordsForFormat([item], 'cd').length) return 'CD';
+    if (this.recordsForFormat([item], '12-inch').length) return '12 Inch';
+    return '';
   }
 
   // Populate dynamic genres & decades into filter dropdowns
@@ -469,7 +477,7 @@ class VinylApp {
             <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
           </div>
           <h3 class="text-lg font-bold text-zinc-300">No Records Match</h3>
-          <p class="text-sm text-zinc-500 mt-1 max-w-sm mx-auto">Try adjusting your search terms or filters, or scan a new record into your crate.</p>
+          <p class="text-sm text-zinc-500 mt-1 max-w-sm mx-auto">Try adjusting your search terms or filters.</p>
         </div>
       `;
       return;
@@ -550,7 +558,7 @@ class VinylApp {
     const info = item.basic_information || item;
     const artist = info.artists?.[0]?.name || "Unknown Artist";
     const cover = info.cover_image || info.thumb || "https://images.unsplash.com/photo-1539185441755-769473a23570?w=400";
-    const formatDesc = info.formats?.[0]?.descriptions?.join(', ') || "LP, Vinyl";
+    const formatDesc = this.tileFormat(item);
     const label = info.labels?.[0]?.name || "Original Press";
 
     return `
@@ -588,7 +596,7 @@ class VinylApp {
     const info = item.basic_information || item;
     const artist = info.artists?.[0]?.name || "Unknown Artist";
     const cover = info.thumb || info.cover_image;
-    const formats = info.formats?.[0]?.descriptions?.join(', ') || "LP";
+    const formats = this.tileFormat(item);
 
     return `
       <div data-release-id="${info.id}" data-personal-copy="${this.personal.key(item)}" class="group cursor-pointer bg-zinc-900/60 hover:bg-zinc-800/80 border border-zinc-800/80 hover:border-amber-500/30 rounded-xl p-3 flex items-center justify-between gap-4 transition-all">
@@ -604,7 +612,7 @@ class VinylApp {
 
         <div class="flex items-center gap-4 flex-shrink-0">
           <span class="hidden sm:inline-block text-xs text-zinc-500 font-mono px-2.5 py-1 rounded bg-zinc-800/60">${formats}</span>
-          <span class="text-sm font-mono font-semibold text-amber-400">${item.estimated_value?.median ? `$${item.estimated_value.median}` : 'Vinyl'}</span>
+          <span class="text-sm font-mono font-semibold text-amber-400">${item.estimated_value?.median ? `${item.estimated_value.median}` : ''}</span>
           <button onclick="window.vinylApp.openDealScanner(${info.id}); event.stopPropagation();" class="p-2 rounded-lg bg-zinc-800 hover:bg-amber-500/20 text-zinc-400 hover:text-amber-300 transition-colors" title="Scan Market Deals">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>
           </button>
@@ -733,7 +741,7 @@ class VinylApp {
           <div>
             <div class="flex items-center gap-2 mb-1.5">
               <span class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/40">
-                AI CRATE INTELLIGENCE
+                AI COLLECTION INTELLIGENCE
               </span>
               <span class="text-xs text-zinc-400 font-mono">${analysis.stats.totalRecords} Records Indexed</span>
             </div>
@@ -1011,7 +1019,7 @@ class VinylApp {
   setupSpinTiles() {
     const groups = [
       ['genre', [['', 'Any genre'], ...this.personal.genres.map(genre => [genre, this.personal.genreLabel(genre)]), ['Unassigned', 'Unassigned']]],
-      ['format', [['vinyl', 'LP'], ['cd', 'CD']]]
+      ['format', [['vinyl', 'LP'], ['cd', 'CD'], ['both', 'Both']]]
     ];
     for (const [group, options] of groups) {
       const container = document.getElementById(group === 'genre' ? 'roulette-genres' : 'roulette-formats');
@@ -1039,7 +1047,8 @@ class VinylApp {
   spinRoulette() {
     const format = document.querySelector('input[name="roulette-format"]:checked').value;
     const genre = document.querySelector('input[name="roulette-genre"]:checked').value;
-    const candidates = this.recordsForFormat(this.collection, format).flatMap(item => {
+    const eligible = format === 'both' ? this.collection.filter(item => this.tileFormat(item) === 'LP' || this.tileFormat(item) === 'CD') : this.recordsForFormat(this.collection, format);
+    const candidates = eligible.flatMap(item => {
       const record = this.personal.record(item);
       const score = record.rating10 ?? (record.rating || 0) * 2;
       return score >= 7 && (!genre || (record.genre || 'Unassigned') === genre)
@@ -1068,11 +1077,8 @@ class VinylApp {
             </div>
           </div>
           <div class="mt-4 flex gap-2">
-            <a href="https://www.youtube.com/results?search_query=${encodeURIComponent(`${info.artists?.[0]?.name} ${info.title} full album vinyl`)}" target="_blank" rel="noopener" class="flex-1 py-2 text-center text-xs font-bold rounded-lg bg-red-600 hover:bg-red-500 text-white transition-colors">
-              Listen on YouTube ↗
-            </a>
             <button type="button" data-play-copy="${this.personal.key(chosen)}" class="flex-1 py-2 text-xs font-bold rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 transition-colors">
-              Drop the Needle!
+              Play Now
             </button>
           </div>
         `;
@@ -1115,7 +1121,7 @@ class VinylApp {
 
             ${item.notes?.[0]?.value ? `
               <div class="mt-3 p-3 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-300">
-                <strong class="text-zinc-400 block mb-1">Crate Notes:</strong>
+                <strong class="text-zinc-400 block mb-1">Collection Notes:</strong>
                 ${item.notes[0].value}
               </div>
             ` : ''}
@@ -1228,10 +1234,10 @@ class VinylApp {
         <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
           <span class="text-xs text-zinc-400 font-medium">Total in Selected Format</span>
           <h3 class="text-2xl font-extrabold text-zinc-100 mt-1">${collection.length}</h3>
-          <span class="text-[11px] text-amber-400 font-mono mt-1 block">In Crate</span>
+          <span class="text-[11px] text-amber-400 font-mono mt-1 block">In Collection</span>
         </div>
         <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
-          <span class="text-xs text-zinc-400 font-medium">Estimated Crate Value</span>
+          <span class="text-xs text-zinc-400 font-medium">Estimated Collection Value</span>
           <h3 class="text-2xl font-extrabold text-emerald-400 mt-1">$${totalEstValue.toLocaleString()}</h3>
           <span class="text-[11px] text-zinc-500 font-mono mt-1 block">Median Discogs Market</span>
         </div>
@@ -1313,7 +1319,7 @@ class VinylApp {
     const promptInput = prompt("What would you like the AI Vinyl Specialist to find?", "Identify 3 landmark vinyl pressings that complement my existing records");
     if (!promptInput) return;
 
-    this.showToast('AI Crate Specialist analyzing collection...', 'info');
+    this.showToast('AI Collection Specialist analyzing collection...', 'info');
     const res = await window.collectionAIAnalyzer.queryCustomAiInsights(this.recordsForFormat(this.collection), promptInput);
     alert(res.response);
   }

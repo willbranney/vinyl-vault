@@ -301,15 +301,15 @@ class VinylApp {
       const info = item.basic_information || item;
       return (info.formats || []).some(entry => {
         const name = entry.name?.toLowerCase();
-        if (format === 'both') return name === 'vinyl' || name === 'cd';
         if (format === 'cd') return name === 'cd';
+        if (format === 'both' && name === 'cd') return true;
         const descriptions = entry.descriptions || [];
         const lp = descriptions.some(value => /^(?:\d+x)?LP$/i.test(value));
         const twelve = descriptions.some(value => /^(?:\d+x)?12\s*["″]$|^12 inch$/i.test(value));
         // These Discogs pressings use the 12-inch size without the LP tag.
         const albumPressing = [15903, 11722802, 31768, 9936773].includes(Number(info.id));
         const isLp = lp || albumPressing;
-        return name === 'vinyl' && (format === 'vinyl' ? isLp : twelve && !isLp);
+        return name === 'vinyl' && ((format === 'vinyl' || format === 'both') ? isLp : twelve && !isLp);
       });
     });
   }
@@ -400,6 +400,7 @@ class VinylApp {
         case 'year_desc': return (infoB.year || 0) - (infoA.year || 0);
         case 'year_asc': return (infoA.year || 0) - (infoB.year || 0);
         case 'added_desc': return new Date(b.date_added || 0) - new Date(a.date_added || 0);
+        case 'played_desc': return this.personal.lastPlayedTimestamp(b) - this.personal.lastPlayedTimestamp(a) || artistA.localeCompare(artistB) || (infoA.title || '').localeCompare(infoB.title || '');
         default: return 0;
       }
     });
@@ -1381,7 +1382,7 @@ class VinylApp {
 
   updateResultCount() {
     const el = document.getElementById('result-count-label');
-    const labels = { vinyl: 'vinyl LPs', '12-inch': '12-inch vinyl records', cd: 'CDs', both: 'vinyl records and CDs' };
+    const labels = { vinyl: 'vinyl LPs', '12-inch': '12-inch vinyl records', cd: 'CDs', both: 'LPs and CDs' };
     const total = this.recordsForFormat(this.collection).length;
     if (el) el.innerText = `Showing ${this.filteredCollection.length} of ${total} ${labels[this.activeFilter.format]}`;
   }

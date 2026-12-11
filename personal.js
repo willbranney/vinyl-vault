@@ -56,11 +56,16 @@ class VinylPersonal {
     return value === 'Indie Rock' ? 'Indie' : value;
   }
 
-  lastPlayed(item) {
-    if (this.ready && !this.records) return 'Not synced';
+  lastPlayedTimestamp(item) {
     const info = item.basic_information || item;
     const legacyKey = (info.artists?.[0]?.name || 'Unknown artist') + '\u0000' + info.title;
-    const at = [this.latestByRelease?.get(String(info.id)), this.latestByAlbum?.get(legacyKey)].filter(Boolean).sort().at(-1);
+    const at = [this.latestByRelease?.get(String(info.id)), this.latestByAlbum?.get(legacyKey)].filter(Boolean).map(Date.parse).filter(Number.isFinite);
+    return at.length ? Math.max(...at) : 0;
+  }
+
+  lastPlayed(item) {
+    if (this.ready && !this.records) return 'Not synced';
+    const at = this.lastPlayedTimestamp(item);
     return at ? new Date(at).toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'}) : 'Never';
   }
 
@@ -101,6 +106,7 @@ class VinylPersonal {
       (this.records || this.local)[key] = { play: value };
       if (!this.ready) localStorage.setItem('vinyl_personal_preview', JSON.stringify(this.local));
       this.renderHistory();
+      if (this.app.activeFilter.sort === 'played_desc') this.app.applyFilters();
       this.app.showToast('Playing ' + value.title);
       if (button.closest('#roulette-modal')) document.getElementById('roulette-modal').open = false;
       document.getElementById('now-playing-panel').open = true;
@@ -146,11 +152,52 @@ class VinylPersonal {
       cover.removeAttribute('src');
     }
     const list = document.getElementById('play-history');
-    list.replaceChildren(...history.map(play => {
+    const releaseInfo = this.app.collection.map(item => item.basic_information || item);
+    const byRelease = new Map(releaseInfo.map(info => [String(info.id), info]));
+    const byAlbum = new Map(releaseInfo.map(info => [(info.artists?.[0]?.name || 'Unknown artist') + '\u0000' + info.title, info]));
+    const cards = history.map(play => {
       const item = document.createElement('li');
-      item.textContent = new Date(play.at).toLocaleString() + ' · ' + play.artist + ' — ' + play.title;
+      item.className = 'min-w-0 rounded-lg bg-zinc-950 border border-zinc-800 overflow-hidden';
+      const album = (play.releaseId && byRelease.get(String(play.releaseId))) || byAlbum.get(play.artist + '\u0000' + play.title);
+      const artwork = play.cover || album?.cover_image || album?.thumb || '';
+      const coverBox = document.createElement('div');
+      coverBox.className = 'relative aspect-square bg-zinc-800 flex items-center justify-center';
+      const fallback = document.createElement('span');
+      fallback.className = 'text-zinc-500 text-xs';
+      fallback.textContent = 'No cover';
+      coverBox.append(fallback);
+      if (/^https:\/\//i.test(artwork)) {
+        const image = document.createElement('img');
+        image.src = artwork;
+        image.alt = play.title + ' album cover';
+        image.loading = 'lazy';
+        image.className = 'absolute inset-0 h-full w-full object-cover';
+        image.onerror = () => { image.hidden = true; };
+        coverBox.append(image);
+      }
+      const meta = document.createElement('div');
+      meta.className = 'p-2 space-y-0.5';
+      const title = document.createElement('p');
+      title.className = 'text-xs font-semibold text-zinc-100 break-words line-clamp-2';
+      title.textContent = play.title;
+      const artist = document.createElement('p');
+      artist.className = 'text-[11px] text-zinc-400 break-words line-clamp-1';
+      artist.textContent = play.artist;
+      const date = document.createElement('time');
+      date.className = 'block text-[10px] text-zinc-500';
+      date.dateTime = play.at;
+      date.textContent = new Date(play.at).toLocaleString('en-GB', {day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit'});
+      meta.append(title, artist, date);
+      item.append(coverBox, meta);
       return item;
-    }));
+    });
+    if (!cards.length) {
+      const empty = document.createElement('li');
+      empty.className = 'col-span-2 text-xs text-zinc-400';
+      empty.textContent = this.ready && !this.records ? 'Sign in to see your play history.' : 'Nothing played yet.';
+      cards.push(empty);
+    }
+    list.replaceChildren(...cards);
   }
 
   async request(edit) {

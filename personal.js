@@ -31,7 +31,7 @@ class VinylPersonal {
           this.refresh();
           this.app.connectDiscogsCloud(response.credential);
         } });
-        google.accounts.id.renderButton(document.getElementById('personal-signin'), { theme: 'outline', size: 'medium' });
+        google.accounts.id.renderButton(document.getElementById('personal-signin'), { theme: 'filled_black', size: 'large', shape: 'rectangular' });
         google.accounts.id.prompt();
       };
       script.onerror = () => { this.status.textContent = 'Google sign-in could not load.'; };

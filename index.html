@@ -18,6 +18,41 @@
 
   <!-- Custom Styles -->
   <link rel="stylesheet" href="css/styles.css" />
+  <style>
+    /* Compact, equally sized playback panels and artist statistics. */
+    section[aria-label="Playback"] > details[open] {height:340px;max-height:340px;overflow:auto;box-sizing:border-box;}
+    section[aria-label="Playback"] > details > summary {position:sticky;top:0;background:#18181b;z-index:2;padding:4px 0;}
+    #play-history {grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:6px;max-height:none;overflow:visible;}
+    #play-history li > button {display:flex;align-items:center;gap:5px;padding:5px;min-height:56px;}
+    #play-history li > button > span:first-child {width:42px;height:42px;flex:0 0 42px;}
+    #play-history li > button > span:last-child {padding:0;min-width:0;flex:1;}
+    #play-history li > button > span:last-child > span,#play-history time {font-size:10px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;}
+    header #personal-signin {display:flex;align-items:center;min-height:40px;}
+    header [data-discogs-refresh] {min-height:40px;border-radius:4px;border:1px solid #747775;background:#131314;color:#e8eaed;font-weight:600;}
+    .vv-filter-bar {display:flex;align-items:flex-end;gap:9px;flex-wrap:wrap;margin-bottom:10px;}
+    .vv-filter {display:flex;flex-direction:column;gap:4px;min-width:0;}
+    .vv-label,.vv-sub,.vv-muted {font-size:12px;color:#a1a1aa;}
+    .vv-select,.vv-reset {font-size:12px;max-width:100%;border:1px solid #3f3f46;border-radius:8px;background:#09090b;color:#e4e4e7;padding:7px 10px;}
+    .vv-reset:hover,.vv-release:hover {border-color:#f59e0b;background:#27272a;}
+    .vv-muted {margin:6px 0 10px;}
+    .vv-artist {border:1px solid #3f3f46;border-radius:9px;overflow:hidden;}
+    .vv-artist-heading {padding:10px 13px;cursor:pointer;font-weight:600;font-size:14px;}
+    .vv-artist-heading::marker {color:#fbbf24;}
+    .vv-artist-name {margin-left:4px;overflow-wrap:anywhere;}
+    .vv-artist-count {float:right;color:#fbbf24;font-size:12px;margin-left:8px;}
+    .vv-artist-body {border-top:1px solid #27272a;padding:12px;}
+    .vv-releases {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:7px;}
+    .vv-release {display:flex;align-items:center;gap:8px;min-width:0;width:100%;padding:7px;text-align:left;background:#09090b;border:1px solid #3f3f46;border-radius:8px;}
+    .vv-thumb {display:block;width:44px;height:44px;border-radius:5px;background:#27272a;overflow:hidden;flex:none;}
+    .vv-thumb img {width:100%;height:100%;object-fit:cover;display:block;}
+    .vv-meta {flex:1;min-width:0;}
+    .vv-title,.vv-sub {display:block;overflow-wrap:anywhere;}
+    .vv-title {font-size:12px;font-weight:600;color:#f4f4f5;}
+    .vv-sub,.vv-score {font-size:11px;}
+    .vv-score {color:#fbbf24;white-space:nowrap;}
+    .vv-play-action {background:#f59e0b;color:#09090b;border-radius:8px;margin-top:8px;width:100%;padding:8px;font-size:12px;font-weight:700;}
+    .vv-release:focus-visible,.vv-select:focus-visible,.vv-reset:focus-visible,.vv-play-action:focus-visible {outline:2px solid #fbbf24;outline-offset:2px;}
+  </style>
 </head>
 <body class="bg-[#09090b] text-zinc-100 min-h-screen flex flex-col selection:bg-amber-500 selection:text-black">
 
@@ -331,7 +366,30 @@
   <script src="js/ai-analyzer.js"></script>
   <script src="js/market-scanner.js"></script>
   <script src="cloud-config.js"></script>
-  <script src="personal.js?v=18"></script>
+  <script src="personal.js?v=19"></script>
   <script src="app.js?v=23"></script>
+  <script>
+(function vinylVaultCollectionEnhancements(){
+  const $=id=>document.getElementById(id);
+  const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
+  const info=item=>item.basic_information||item;
+  const score=(app,item)=>{const r=app.personal.record(item);return Number(r.rating10??(r.rating||0)*2)||0;};
+  const genre=(app,item)=>app.personal.genreLabel(app.personal.record(item).genre||'Unassigned');
+  const format=(app,item)=>{const f=app.tileFormat(item);return f==='12 Inch'?'12-inch':f||((info(item).formats||[]).map(x=>x.name).filter(Boolean).join(' / ')||'Other');};
+  const matchRating=(s,r)=>r==='all'||(r==='unrated'?s===0:r.endsWith('+')?s>=Number(r.slice(0,-1)):s===Number(r));
+  const ratingOptions=(spin=false)=>[...(spin?[]:[['all','All ratings'],['unrated','Unrated']]),['7+','7+ / 10'],['8+','8+ / 10'],['9+','9+ / 10'],...Array.from({length:spin?4:10},(_,i)=>[String(10-i),(10-i)+' / 10'])];
+  const field=(label,options,value)=>{const wrap=node('label','vv-filter');wrap.append(node('span','vv-label',label));const select=node('select','vv-select');select.setAttribute('aria-label',label);for(const [v,t] of options){const o=node('option','',t);o.value=v;select.append(o);}select.value=value;if(!select.value)select.selectedIndex=0;wrap.append(select);return [wrap,select];};
+  const release=(app,item)=>{const d=info(item);const b=node('button','vv-release');b.type='button';b.setAttribute('aria-label','Open '+d.title+' to rate');const cover=node('span','vv-thumb');const url=d.thumb||d.cover_image||'';if(/^https:\/\//i.test(url)){const img=node('img');img.src=url;img.loading='lazy';img.alt='';img.onerror=()=>img.remove();cover.append(img);}const meta=node('span','vv-meta');meta.append(node('strong','vv-title',d.title||'Untitled'),node('span','vv-sub',[format(app,item),genre(app,item),d.year||''].filter(Boolean).join(' · ')));const rating=score(app,item);b.append(cover,meta,node('span','vv-score',rating?'★ '+rating+'/10':'Unrated'));b.addEventListener('click',()=>app.openReleaseModal(d.id,app.personal.key(item)));return b;};
+  const oldSetup=VinylApp.prototype.setupSpinTiles;
+  VinylApp.prototype.setupSpinTiles=function(...args){const result=oldSetup.apply(this,args);const [wrap,select]=field('Rating',ratingOptions(true),'7+');select.id='vv-spin-rating';$('roulette-formats').closest('fieldset').after(wrap);select.addEventListener('change',()=>{$('roulette-status').textContent='';$('roulette-result-box').classList.add('hidden');});return result;};
+  VinylApp.prototype.spinRoulette=function(){const f=document.querySelector('input[name="roulette-format"]:checked')?.value||'vinyl';const g=document.querySelector('input[name="roulette-genre"]:checked')?.value||'';const r=$('vv-spin-rating')?.value||'7+';const choices=this.recordsForFormat(this.collection,f).filter(item=>['LP','CD'].includes(format(this,item))).map(item=>({item,s:score(this,item)})).filter(x=>x.s>=7&&matchRating(x.s,r)&&(!g||genre(this,x.item)===this.personal.genreLabel(g)));const box=$('roulette-result-box'),status=$('roulette-status');box.classList.add('hidden');box.replaceChildren();if(!choices.length){status.textContent='No matching records. Try a different rating, genre or format.';return;}status.textContent='';let draw=Math.random()*choices.reduce((sum,x)=>sum+x.s-6,0);const chosen=(choices.find(x=>(draw-=x.s-6)<0)||choices.at(-1)).item;box.append(release(this,chosen));const play=node('button','vv-play-action','Play Now');play.type='button';play.dataset.playCopy=this.personal.key(chosen);box.append(play);box.classList.remove('hidden');};
+  const oldStats=VinylApp.prototype.renderStatsView;
+  VinylApp.prototype.renderStatsView=function(...args){const result=oldStats.apply(this,args);const list=$('biggest-artists');if(!list)return result;const app=this,items=app.collection||[],state=app.vvArtistFilters||={format:'all',genre:'all',rating:'all'},opened=app.vvOpenedArtists||=new Set();const formats=['LP','CD','CD Single','12-inch'];for(const item of items){const f=format(app,item);if(!formats.includes(f))formats.push(f);}const genres=[...new Set(items.map(item=>genre(app,item)))].sort((a,b)=>a.localeCompare(b));const [ff,fs]=field('Format',[['all','All formats'],['both','CD & LP'],...formats.map(x=>[x,x])],state.format),[gf,gs]=field('Genre',[['all','All genres'],...genres.map(x=>[x,x])],state.genre),[rf,rs]=field('Rating',ratingOptions(),state.rating);const bar=node('div','vv-filter-bar'),reset=node('button','vv-reset','Reset filters'),status=node('p','vv-muted');reset.type='button';bar.append(ff,gf,rf,reset);list.before(bar,status);list.classList.add('vv-artists');
+    function populate(){state.format=fs.value;state.genre=gs.value;state.rating=rs.value;const groups=new Map();const filtered=items.filter(item=>{const f=format(app,item);return (state.format==='all'||(state.format==='both'?['CD','LP'].includes(f):state.format===f))&&(state.genre==='all'||genre(app,item)===state.genre)&&matchRating(score(app,item),state.rating);});for(const item of filtered){const names=[...new Set((info(item).artists||[]).map(a=>String(a.name||'Unknown artist').replace(/ \(\d+\)$/,'')))];for(const name of names.length?names:['Unknown artist']){if(!groups.has(name))groups.set(name,[]);groups.get(name).push(item);}}const ranked=[...groups].sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0]));status.textContent=filtered.length+' matching releases · '+ranked.length+' artists';let limit=20;function render(){list.replaceChildren();if(!ranked.length){list.append(node('li','vv-muted','No artists match these filters.'));return;}for(const [name,releases] of ranked.slice(0,limit)){const li=node('li','vv-artist'),details=node('details'),summary=node('summary','vv-artist-heading'),n=node('span','vv-artist-name',name),count=node('span','vv-artist-count',releases.length+(releases.length===1?' release':' releases'));summary.append(n,count);details.append(summary);details.open=opened.has(name);const body=node('div','vv-artist-body'),counts=new Map();for(const item of releases){const f=format(app,item);counts.set(f,(counts.get(f)||0)+1);}const rated=releases.map(item=>score(app,item)).filter(Boolean);body.append(node('p','vv-muted',[...counts].map(([f,c])=>c+' '+f).join(' · ')+(rated.length?' · Average '+(rated.reduce((a,b)=>a+b,0)/rated.length).toFixed(1)+'/10':' · Unrated')));const rows=node('div','vv-releases');for(const item of [...releases].sort((a,b)=>(info(a).title||'').localeCompare(info(b).title||'')))rows.append(release(app,item));body.append(rows);details.append(body);details.addEventListener('toggle',()=>details.open?opened.add(name):opened.delete(name));li.append(details);list.append(li);}if(limit<ranked.length){const li=node('li'),more=node('button','vv-reset','Show more artists ('+(ranked.length-limit)+' remaining)');more.type='button';more.addEventListener('click',()=>{limit+=30;render();});li.append(more);list.append(li);}}render();}
+    for(const s of [fs,gs,rs])s.addEventListener('change',populate);reset.addEventListener('click',()=>{fs.value=gs.value=rs.value='all';populate();});populate();return result;};
+  const oldApply=VinylApp.prototype.applyFilters;
+  VinylApp.prototype.applyFilters=function(...args){const result=oldApply.apply(this,args);if(this.currentTab==='stats')this.renderStatsView();return result;};
+})();
+  </script>
 </body>
 </html>

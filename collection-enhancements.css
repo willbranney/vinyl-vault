@@ -1,0 +1,247 @@
+/* VinylVault compact panels: shared sizing, native disclosure states, dark controls */
+.vv-playback {
+  display:grid !important;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  align-items:stretch;
+  gap:12px;
+  padding:0 !important;
+  border:0 !important;
+  background:transparent !important;
+}
+.vv-playback-panel {
+  margin:0 !important;
+  padding:12px !important;
+  border:1px solid #27272a !important;
+  border-radius:12px;
+  background:#18181b;
+  min-width:0;
+  box-sizing:border-box;
+}
+.vv-playback-panel:not([open]) {align-self:start}
+.vv-playback-panel[open] {
+  height:320px;
+  max-height:320px;
+  overflow:auto;
+}
+.vv-playback-panel > summary {
+  color:#f4f4f5 !important;
+  font-weight:600 !important;
+  font-size:14px !important;
+  cursor:pointer;
+  padding:2px 0;
+}
+.vv-playback-panel[open] > summary {
+  margin-bottom:12px;
+  padding-bottom:10px;
+  border-bottom:1px solid #27272a;
+}
+.vv-playback-panel > summary::marker {color:#fbbf24}
+.vv-playback-panel #now-playing-cover {width:88px;height:88px}
+.vv-history-tile {
+  display:flex;
+  width:100%;
+  min-width:0;
+  gap:7px;
+  padding:5px;
+  border-radius:7px;
+  border:1px solid #27272a;
+  background:#09090b;
+  text-align:left;
+  align-items:center;
+  color:#e4e4e7;
+}
+.vv-compact-history {
+  display:grid !important;
+  grid-template-columns:repeat(auto-fill,minmax(135px,1fr)) !important;
+  gap:5px !important;
+  margin:0 !important;
+  max-height:none !important;
+  padding:0 !important;
+  list-style:none;
+}
+.vv-compact-history > li {margin:0 !important;min-width:0}
+.vv-cover {
+  display:block;
+  background:#27272a;
+  border-radius:5px;
+  overflow:hidden;
+  flex:none;
+}
+.vv-cover img {display:block;width:100%;height:100%;object-fit:cover}
+.vv-history-thumb {width:42px;height:42px}
+.vv-history-text,.vv-release-text {display:block;flex:1;min-width:0}
+.vv-history-title,.vv-history-artist,.vv-history-date {
+  display:block;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  line-height:1.35;
+}
+.vv-history-title {font-size:11px;font-weight:600}
+.vv-history-artist,.vv-history-date {font-size:10px;color:#a1a1aa}
+.vv-history-tile:disabled {opacity:.75;cursor:default}
+.vv-history-tile:not(:disabled):hover,.vv-release-row:hover {border-color:#f59e0b;background:#27272a}
+.vv-filters {display:flex;align-items:flex-end;flex-wrap:wrap;gap:10px;margin:0 0 10px}
+.vv-filter {display:flex;flex-direction:column;gap:4px;min-width:0}
+.vv-field-label {font-size:11px;font-weight:600;color:#a1a1aa}
+.vv-select {
+  max-width:100%;
+  background:#09090b;color:#e4e4e7;
+  border:1px solid #3f3f46;border-radius:8px;padding:7px 10px;
+  font-size:12px;
+}
+.vv-clear,.vv-action {
+  border:1px solid #3f3f46;border-radius:8px;
+  padding:7px 10px;font-size:12px;
+  color:#e4e4e7;background:#27272a;
+}
+.vv-action {background:#f59e0b;color:#09090b;border-color:#f59e0b;font-weight:700;margin-top:8px;width:100%}
+.vv-muted {font-size:12px;color:#a1a1aa;margin:6px 0 10px}
+.vv-artist {border:1px solid #27272a;border-radius:10px;background:#18181b;overflow:hidden}
+.vv-artist-summary {cursor:pointer;padding:12px 14px;font-size:14px;font-weight:600}
+.vv-artist-summary::marker {color:#fbbf24}
+.vv-artist-name {margin-left:4px;overflow-wrap:anywhere}
+.vv-artist-count {float:right;color:#fbbf24;font-size:12px;font-weight:500;margin-left:8px}
+.vv-artist-body {border-top:1px solid #27272a;padding:12px}
+.vv-artist-breakdown {color:#a1a1aa;font-size:12px;margin-bottom:10px}
+.vv-artist-releases {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:7px}
+.vv-release-row {
+  display:flex;align-items:center;gap:9px;min-width:0;width:100%;
+  text-align:left;background:#09090b;border:1px solid #27272a;border-radius:8px;
+  padding:7px;color:#e4e4e7;
+}
+.vv-artist-thumb {width:48px;height:48px}
+.vv-release-title {font-size:12px;font-weight:600;display:block;white-space:normal;overflow-wrap:anywhere}
+.vv-release-meta {font-size:11px;color:#a1a1aa;display:block;white-space:normal}
+.vv-release-rating {font-size:11px;color:#fbbf24;white-space:nowrap}
+.vv-select:focus-visible,.vv-release-row:focus-visible,.vv-history-tile:focus-visible,.vv-clear:focus-visible,.vv-action:focus-visible {
+  outline:2px solid #fbbf24;outline-offset:2px;
+}
+/* The genuine Google-rendered sign-in button uses the dark theme, not an imitation. */
+header #personal-signin {display:flex;align-items:center;flex-shrink:0;min-height:40px}
+header [data-discogs-refresh],
+header button[title="Sync Discogs now"],
+header button[aria-label="Sync Discogs now"],
+header #discogs-refresh-btn {
+  min-height:40px;
+  border-radius:4px !important;
+  border:1px solid #747775 !important;
+  background:#131314 !important;
+  color:#e8eaed !important;
+}
+@media(max-width:760px){
+  .vv-playback {grid-template-columns:minmax(0,1fr)}
+  .vv-playback-panel[open] {height:320px;max-height:320px}
+  .vv-compact-history {grid-template-columns:repeat(auto-fill,minmax(135px,1fr)) !important}
+}
+
+/* Compact, aligned playback. Expanded panels can grow together on a narrow
+   screen rather than forcing What to Play into a scrolling sub-panel. */
+.vv-playback-panel[open] {
+  height:auto;
+  min-height:320px;
+  max-height:none;
+  overflow:visible;
+}
+.vv-playback-panel[open] > summary {margin-bottom:6px;padding-bottom:7px}
+.vv-now-panel[open] {display:flex;flex-direction:column}
+.vv-now-panel[open] .vv-now-wrapper {
+  display:flex;flex-direction:column;flex:1 1 auto;min-height:0;width:100%;
+}
+.vv-now-panel[open] .vv-now-card {
+  display:flex !important;flex-direction:column;align-items:center;
+  justify-content:center;gap:6px;flex:1 1 auto;min-width:0;min-height:0;width:100%;
+  text-align:center;padding:0 !important;
+}
+.vv-now-panel[open] #now-playing-cover {
+  width:100% !important;max-width:100% !important;
+  height:clamp(180px,18vw,248px) !important;max-height:248px;
+  object-fit:contain !important;object-position:center;flex-shrink:0;
+  border-radius:8px;
+}
+.vv-now-panel[open] #now-playing-cover[hidden] {display:none !important}
+.vv-now-panel[open] #currently-playing {
+  white-space:normal !important;overflow-wrap:anywhere;
+  line-height:1.2;font-size:13px;
+}
+.vv-now-panel[open] #now-playing-artist {white-space:normal !important;font-size:11px}
+.vv-history-panel[open] .vv-compact-history {
+  max-height:254px !important;overflow-y:auto;align-content:start;
+}
+.vv-spin-panel[open] {overflow:visible !important}
+.vv-spin-panel > div {margin-top:0 !important}
+.vv-spin-panel > div > * + * {margin-top:5px !important}
+.vv-spin-panel fieldset {min-width:0;margin:0;padding:0}
+.vv-spin-panel legend {font-size:10px !important;margin-bottom:3px !important}
+.vv-spin-panel #roulette-genres,.vv-spin-panel #roulette-formats {gap:4px !important}
+.vv-spin-panel #roulette-genres label,.vv-spin-panel #roulette-formats label {min-width:0}
+.vv-spin-panel #roulette-genres label span,.vv-spin-panel #roulette-formats label span {
+  display:block;padding:3px 6px !important;font-size:10.5px !important;
+  line-height:1.25;border-radius:5px !important;white-space:nowrap;
+}
+.vv-spin-inline-filters {display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.vv-spin-inline-filters fieldset {flex:1 1 auto}
+.vv-spin-inline-filters .vv-filter {gap:3px;flex:0 0 auto}
+.vv-spin-inline-filters .vv-field-label {font-size:10px}
+.vv-spin-inline-filters .vv-select {padding:3px 6px;font-size:11px;line-height:1.2}
+.vv-spin-panel #roulette-pick {padding:5px 12px !important;font-size:11px !important;line-height:1.3;margin-top:5px !important}
+.vv-spin-panel #roulette-status {font-size:11px;margin:4px 0 !important}
+.vv-spin-panel #roulette-status:empty {display:none}
+.vv-spin-panel .vv-spin-result:not(.hidden) {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;align-items:stretch;
+}
+.vv-spin-panel .vv-spin-result .vv-release-row {padding:5px;gap:6px;flex-wrap:wrap}
+.vv-spin-panel .vv-spin-result .vv-artist-thumb {width:34px;height:34px}
+.vv-spin-panel .vv-spin-result .vv-release-title {font-size:11px}
+.vv-spin-panel .vv-spin-result .vv-release-meta {font-size:10px}
+.vv-spin-panel .vv-spin-result .vv-release-rating {font-size:10px}
+.vv-spin-panel .vv-spin-result .vv-action {
+  margin:0 !important;width:auto;font-size:11px;padding:5px 7px;
+}
+
+/* Wantlist: four compact tiles across large screens instead of two tall cards.
+   The existing price comparison modal retains all market information. */
+.vv-wantlist-summary {font-size:12px;color:#a1a1aa;margin:0 0 10px}
+.vv-wantlist-announcement {font-size:12px;color:#fbbf24;margin:0 0 6px}
+.vv-wantlist-announcement:empty {display:none}
+.vv-wantlist-grid {
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;
+}
+.vv-wantlist-tile {
+  display:flex;flex-direction:column;min-width:0;gap:8px;
+  background:#18181b;border:1px solid #27272a;border-radius:9px;padding:8px;
+}
+.vv-wantlist-head {display:flex;gap:8px;align-items:center;flex:1;min-width:0}
+.vv-wantlist-cover {width:48px;height:48px}
+.vv-wantlist-copy {min-width:0;flex:1}
+.vv-wantlist-title {font-size:12px;font-weight:650;color:#f4f4f5;line-height:1.25;overflow-wrap:anywhere}
+.vv-wantlist-byline,.vv-wantlist-notes {
+  font-size:10px;line-height:1.35;color:#a1a1aa;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px;
+}
+.vv-wantlist-notes {color:#71717a}
+.vv-wantlist-actions {display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.vv-rank-form {display:flex;align-items:center;gap:3px;margin:0}
+.vv-rank-number {
+  width:45px;min-width:0;color:#fbbf24;background:#09090b;border:1px solid #3f3f46;
+  border-radius:5px;padding:4px 3px;font-size:11px;text-align:center;
+}
+.vv-wantlist-button {
+  background:#27272a;border:1px solid #3f3f46;border-radius:5px;
+  color:#e4e4e7;font-size:10.5px;font-weight:600;padding:4px 6px;
+  line-height:1.4;white-space:nowrap;
+}
+.vv-wantlist-deals {margin-left:auto}
+.vv-wantlist-acquired {background:#f59e0b;color:#09090b;border-color:#f59e0b}
+.vv-wantlist-button:hover {border-color:#fbbf24}
+.vv-wantlist-button:focus-visible,.vv-rank-number:focus-visible {outline:2px solid #fbbf24;outline-offset:2px}
+@media(max-width:1050px){.vv-wantlist-grid {grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){
+  .vv-wantlist-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .vv-now-panel[open] #now-playing-cover {height:236px !important}
+  .vv-spin-panel[open] {min-height:0}
+}
+@media(max-width:420px){
+  .vv-wantlist-grid {grid-template-columns:minmax(0,1fr)}
+  .vv-spin-panel .vv-spin-result:not(.hidden) {grid-template-columns:minmax(0,1fr)}
+}
